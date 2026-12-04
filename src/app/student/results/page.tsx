@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+<<<<<<< HEAD
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +9,15 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DashboardLayout } from '@/components/layout/dashboard-layout'
+=======
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
+import { Button } from '@/frontend/components/ui/button'
+import { Input } from '@/frontend/components/ui/input'
+import { Badge } from '@/frontend/components/ui/badge'
+import { Progress } from '@/frontend/components/ui/progress'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/frontend/components/ui/tabs'
+import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { 
   TrendingUp, 
   Award, 

@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+<<<<<<< HEAD
 import { db } from '@/lib/db';
 import { verifyToken, getTokenFromRequest } from '@/lib/auth';
 import { xpForLevel } from '@/lib/xp-config';
+=======
+import { db } from '@/backend/lib/db';
+import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth';
+import { xpForLevel } from '@/frontend/lib/xp-config';
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 export async function GET(req: NextRequest) {
   try {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+<<<<<<< HEAD
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +13,19 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { DashboardLayout } from '@/components/layout/dashboard-layout'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
+=======
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
+import { Button } from '@/frontend/components/ui/button'
+import { Badge } from '@/frontend/components/ui/badge'
+import { Input } from '@/frontend/components/ui/input'
+import { Textarea } from '@/frontend/components/ui/textarea'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/frontend/components/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/frontend/components/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/frontend/components/ui/dialog'
+import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
+import { useAuth } from '@/frontend/contexts/AuthContext'
+import { useToast } from '@/frontend/hooks/use-toast'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { 
   BookOpen, 
   Upload,

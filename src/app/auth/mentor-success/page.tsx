@@ -1,8 +1,13 @@
 'use client'
 
 import Link from 'next/link'
+<<<<<<< HEAD
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+=======
+import { Button } from '@/frontend/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { CheckCircle, Clock, Mail, ArrowRight } from 'lucide-react'
 
 export default function MentorSuccessPage() {

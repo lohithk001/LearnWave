@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+<<<<<<< HEAD
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -8,6 +9,15 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DashboardLayout } from '@/components/layout/dashboard-layout'
 import { useAuth } from '@/contexts/AuthContext'
+=======
+import { Card, CardContent, CardHeader, CardTitle } from '@/frontend/components/ui/card'
+import { Button } from '@/frontend/components/ui/button'
+import { Badge } from '@/frontend/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/frontend/components/ui/avatar'
+import { Tabs, TabsList, TabsTrigger } from '@/frontend/components/ui/tabs'
+import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
+import { useAuth } from '@/frontend/contexts/AuthContext'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { Trophy, Medal, Crown, TrendingUp, Users, MapPin } from 'lucide-react'
 
 export default function LeaderboardPage() {

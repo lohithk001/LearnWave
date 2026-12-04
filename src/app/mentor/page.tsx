@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
+<<<<<<< HEAD
 import { Sidebar } from '@/components/Sidebar'
 import { useAuth } from '@/contexts/AuthContext'
 import { useUI } from '@/contexts/UIContext'
@@ -19,6 +20,24 @@ const MentorResources = dynamic(() => import('@/components/mentor/MentorResource
 const MentorMessages = dynamic(() => import('@/components/mentor/MentorMessages').then(mod => mod.MentorMessages))
 const MentorProfile = dynamic(() => import('@/components/mentor/MentorProfile').then(mod => mod.MentorProfile))
 const MentorSettings = dynamic(() => import('@/components/mentor/MentorSettings').then(mod => mod.MentorSettings))
+=======
+import { Sidebar } from '@/frontend/components/layout/Sidebar'
+import { useAuth } from '@/frontend/contexts/AuthContext'
+import { useUI } from '@/frontend/contexts/UIContext'
+import { Search, User, LogOut, Settings as SettingsIcon, UserCircle, ChevronDown } from 'lucide-react'
+import { NotificationBell } from '@/frontend/students/components/NotificationBell'
+import { AnnouncementBanner } from '@/frontend/students/components/AnnouncementBanner'
+
+// Dynamic imports for components
+const MentorDashboard = dynamic(() => import('@/frontend/mentors/components/MentorDashboard').then(mod => mod.MentorDashboard))
+const MentorStudents = dynamic(() => import('@/frontend/mentors/components/MentorStudents').then(mod => mod.MentorStudents))
+const MentorSessions = dynamic(() => import('@/frontend/mentors/components/MentorSessions').then(mod => mod.MentorSessions))
+const MentorEarnings = dynamic(() => import('@/frontend/mentors/components/MentorEarnings').then(mod => mod.MentorEarnings))
+const MentorResources = dynamic(() => import('@/frontend/mentors/components/MentorResources').then(mod => mod.MentorResources))
+const MentorMessages = dynamic(() => import('@/frontend/mentors/components/MentorMessages').then(mod => mod.MentorMessages))
+const MentorProfile = dynamic(() => import('@/frontend/mentors/components/MentorProfile').then(mod => mod.MentorProfile))
+const MentorSettings = dynamic(() => import('@/frontend/mentors/components/MentorSettings').then(mod => mod.MentorSettings))
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 export default function MentorHome() {
   const router = useRouter()

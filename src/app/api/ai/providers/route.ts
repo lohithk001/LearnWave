@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server'
 
 export async function GET() {
   try {
+<<<<<<< HEAD
     const { aiManager } = await import('@/lib/ai-config')
+=======
+    const { aiManager } = await import('@/backend/lib/ai-config')
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
     
     const providers = aiManager.getAvailableProviders()
     const currentProvider = aiManager.getCurrentProvider()

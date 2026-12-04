@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+<<<<<<< HEAD
 import { db } from '@/lib/db'
 import { hashPassword, generateToken } from '@/lib/auth'
 import { existsSync } from 'fs'
 import { join } from 'path'
 import { v4 as uuidv4 } from 'uuid'
 import { isRateLimited } from '@/lib/rate-limit'
+=======
+import { db } from '@/backend/lib/db'
+import { hashPassword, generateToken } from '@/backend/lib/auth'
+import { existsSync } from 'fs'
+import { join } from 'path'
+import { v4 as uuidv4 } from 'uuid'
+import { isRateLimited } from '@/backend/lib/rate-limit'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 // User registration endpoint
 export async function POST(request: NextRequest) {

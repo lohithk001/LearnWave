@@ -3,20 +3,38 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+<<<<<<< HEAD
     "dev": "nodemon --exec \"npx --node-options='--max-old-space-size=4096' tsx server.ts\" --watch server.ts",
     "dev:log": "nodemon --exec \"npx --node-options='--max-old-space-size=4096' tsx server.ts\" --watch server.ts 2>&1 | tee dev.log",
+=======
+    "dev": "nodemon --exec \"npx --node-options='--max-old-space-size=4096' tsx backend/server.ts\" --watch backend/server.ts",
+    "dev:log": "nodemon --exec \"npx --node-options='--max-old-space-size=4096' tsx backend/server.ts\" --watch backend/server.ts 2>&1 | tee dev.log",
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
     "build": "next build",
     "test": "vitest run",
     "test:metrics": "vitest run tests/metrics",
     "test:coverage": "vitest run --coverage",
+<<<<<<< HEAD
     "start": "tsx server.ts",
     "postinstall": "prisma generate",
     "lint": "eslint src",
+=======
+    "start": "tsx backend/server.ts",
+    "postinstall": "prisma generate",
+    "lint": "eslint src frontend backend",
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
+<<<<<<< HEAD
     "process-pdfs": "tsx scripts/process-pdfs.ts"
+=======
+    "process-pdfs": "tsx backend/scripts/process-pdfs.ts"
+  },
+  "prisma": {
+    "schema": "backend/prisma/schema.prisma"
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+<<<<<<< HEAD
 import { verifyToken, getTokenFromRequest } from '@/lib/auth';
 import { aiManager } from '@/lib/ai-config';
+=======
+import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth';
+import { aiManager } from '@/backend/lib/ai-config';
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { cookies } from 'next/headers';
 
 export async function POST(req: NextRequest) {

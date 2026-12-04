@@ -1,8 +1,13 @@
 process.env.JWT_SECRET = 'test-secret-key-at-least-thirty-two-chars-long'
 
 import { describe, expect, it } from 'vitest'
+<<<<<<< HEAD
 import { generateToken, verifyToken, hashPassword, verifyPassword } from '@/lib/auth'
 import { calculateLevel, xpForLevel } from '@/lib/xp-config'
+=======
+import { generateToken, verifyToken, hashPassword, verifyPassword } from '@/backend/lib/auth'
+import { calculateLevel, xpForLevel } from '@/frontend/lib/xp-config'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 describe('System Performance & Latency Metrics SLA Tests', () => {
   

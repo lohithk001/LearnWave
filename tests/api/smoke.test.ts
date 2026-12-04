@@ -17,7 +17,11 @@ vi.mock('next/headers', () => {
 })
 
 // Mock the database client
+<<<<<<< HEAD
 vi.mock('@/lib/db', () => {
+=======
+vi.mock('@/backend/lib/db', () => {
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
   return {
     db: {
       users: {
@@ -54,8 +58,13 @@ vi.mock('@/lib/db', () => {
 })
 
 // Mock verifyPassword at top level
+<<<<<<< HEAD
 vi.mock('@/lib/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/auth')>()
+=======
+vi.mock('@/backend/lib/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/backend/lib/auth')>()
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
   return {
     ...actual,
     verifyPassword: vi.fn().mockImplementation(async (pwd, hash) => {
@@ -65,7 +74,11 @@ vi.mock('@/lib/auth', async (importOriginal) => {
 })
 
 // Mock the gamification engine dependencies to isolate API logic
+<<<<<<< HEAD
 vi.mock('@/lib/xp-engine', () => {
+=======
+vi.mock('@/backend/lib/xp-engine', () => {
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
   return {
     awardXP: vi.fn().mockResolvedValue({
       success: true,
@@ -76,7 +89,11 @@ vi.mock('@/lib/xp-engine', () => {
   }
 })
 
+<<<<<<< HEAD
 vi.mock('@/lib/streak-engine', () => {
+=======
+vi.mock('@/backend/lib/streak-engine', () => {
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
   return {
     updateStreak: vi.fn().mockResolvedValue({
       currentStreak: 1,
@@ -85,13 +102,21 @@ vi.mock('@/lib/streak-engine', () => {
   }
 })
 
+<<<<<<< HEAD
 import { db } from '@/lib/db'
+=======
+import { db } from '@/backend/lib/db'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { POST as loginHandler } from '@/app/api/auth/login/route'
 import { GET as meHandler } from '@/app/api/auth/me/route'
 import { POST as quizSubmitHandler } from '@/app/api/student/quiz/submit/route'
 import { POST as communityPostHandler } from '@/app/api/student/community/post/route'
 import { POST as sessionCancelHandler } from '@/app/api/sessions/cancel/route'
+<<<<<<< HEAD
 import { generateToken } from '@/lib/auth'
+=======
+import { generateToken } from '@/backend/lib/auth'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 describe('API Smoke Tests', () => {
   beforeEach(() => {

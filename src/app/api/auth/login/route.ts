@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+<<<<<<< HEAD
 import { db } from '@/lib/db'
 import { verifyPassword, generateToken } from '@/lib/auth'
 import { existsSync } from 'fs'
@@ -8,6 +9,16 @@ import { awardXP } from '@/lib/xp-engine'
 import { updateStreak } from '@/lib/streak-engine'
 import { isRateLimited } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
+=======
+import { db } from '@/backend/lib/db'
+import { verifyPassword, generateToken } from '@/backend/lib/auth'
+import { existsSync } from 'fs'
+import { join } from 'path'
+import { awardXP } from '@/backend/lib/xp-engine'
+import { updateStreak } from '@/backend/lib/streak-engine'
+import { isRateLimited } from '@/backend/lib/rate-limit'
+import { logger } from '@/backend/lib/logger'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 export async function POST(request: NextRequest) {
   try {

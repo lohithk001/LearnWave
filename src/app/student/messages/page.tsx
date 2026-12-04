@@ -1,17 +1,29 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+<<<<<<< HEAD
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
+=======
+import { Avatar, AvatarFallback, AvatarImage } from '@/frontend/components/ui/avatar'
+import { useAuth } from '@/frontend/contexts/AuthContext'
+import { useToast } from '@/frontend/hooks/use-toast'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import {
     Send, Search, Mail, Bell, User, ChevronDown, ChevronLeft, UserCircle, LogOut,
     Settings as SettingsIcon, MessageCircle, Paperclip, Smile, Video,
     Plus, Shield, Clock, MapPin, ExternalLink, Info
 } from 'lucide-react'
+<<<<<<< HEAD
 import { Sidebar } from '@/components/Sidebar'
 import { useRouter } from 'next/navigation'
 import { useUI } from '@/contexts/UIContext'
+=======
+import { Sidebar } from '@/frontend/components/layout/Sidebar'
+import { useRouter } from 'next/navigation'
+import { useUI } from '@/frontend/contexts/UIContext'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 interface Message {
     id: string

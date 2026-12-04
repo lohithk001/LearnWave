@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
+<<<<<<< HEAD
 import { verifyToken, getTokenFromRequest } from '@/lib/auth'
 import { awardXP } from '@/lib/xp-engine'
 import { db } from '@/lib/db'
+=======
+import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth'
+import { awardXP } from '@/backend/lib/xp-engine'
+import { db } from '@/backend/lib/db'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 export async function POST(req: NextRequest) {
   try {

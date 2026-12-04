@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+<<<<<<< HEAD
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +14,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DashboardLayout } from '@/components/layout/dashboard-layout'
 import { useAuth } from '@/contexts/AuthContext'
 import { showXPToast, showLevelUpToast } from '@/lib/gamification-client'
+=======
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
+import { Button } from '@/frontend/components/ui/button'
+import { Input } from '@/frontend/components/ui/input'
+import { Badge } from '@/frontend/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/frontend/components/ui/avatar'
+import { Textarea } from '@/frontend/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/frontend/components/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/frontend/components/ui/dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/frontend/components/ui/tabs'
+import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
+import { useAuth } from '@/frontend/contexts/AuthContext'
+import { showXPToast, showLevelUpToast } from '@/frontend/lib/gamification-client'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { 
   MessageSquare, 
   Search, 

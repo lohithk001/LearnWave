@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+<<<<<<< HEAD
 import { verifyToken } from '@/lib/auth'
+=======
+import { verifyToken } from '@/backend/lib/auth'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 // Short-lived in-memory cache for maintenance status
 let cachedMaintenance: {

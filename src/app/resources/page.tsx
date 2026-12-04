@@ -1,7 +1,14 @@
+<<<<<<< HEAD
 import { db } from '@/lib/db'
 import Link from 'next/link'
 import { BookOpen, Search, ArrowRight, Sparkles, AlertCircle } from 'lucide-react'
 import { PublicResourceDownloader } from '@/components/student/PublicResourceDownloader'
+=======
+import { db } from '@/backend/lib/db'
+import Link from 'next/link'
+import { BookOpen, Search, ArrowRight, Sparkles, AlertCircle } from 'lucide-react'
+import { PublicResourceDownloader } from '@/frontend/students/components/PublicResourceDownloader'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 interface PageProps {
   searchParams: Promise<{

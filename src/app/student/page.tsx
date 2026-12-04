@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
+<<<<<<< HEAD
 import { Sidebar } from '@/components/Sidebar'
 import { WelcomeCard } from '@/components/student/WelcomeCard'
 import { useAuth } from '@/contexts/AuthContext'
@@ -22,6 +23,27 @@ const LevelPath = dynamic(() => import('@/components/student/LevelPath').then(mo
 import { Search, User, LogOut, Settings as SettingsIcon, UserCircle, ChevronDown } from 'lucide-react'
 import { NotificationBell } from '@/components/student/NotificationBell'
 import { AnnouncementBanner } from '@/components/student/AnnouncementBanner'
+=======
+import { Sidebar } from '@/frontend/components/layout/Sidebar'
+import { WelcomeCard } from '@/frontend/students/components/WelcomeCard'
+import { useAuth } from '@/frontend/contexts/AuthContext'
+import { useUI } from '@/frontend/contexts/UIContext'
+
+// Dynamic imports for large components to save memory and improve performance
+const HomeContent = dynamic(() => import('@/frontend/students/components/HomeContent').then(mod => mod.HomeContent))
+const ResourceHub = dynamic(() => import('@/frontend/students/components/ResourceHub').then(mod => mod.ResourceHub))
+const AIAssistant = dynamic(() => import('@/frontend/students/components/AIAssistant').then(mod => mod.AIAssistant))
+const Announcements = dynamic(() => import('@/frontend/students/components/Announcements').then(mod => mod.Announcements))
+const Community = dynamic(() => import('@/frontend/students/components/Community').then(mod => mod.Community))
+const Mentors = dynamic(() => import('@/frontend/students/components/Mentors').then(mod => mod.Mentors))
+const BookedSessions = dynamic(() => import('@/frontend/students/components/BookedSessions').then(mod => mod.BookedSessions))
+const Settings = dynamic(() => import('@/frontend/students/components/Settings').then(mod => mod.Settings))
+const Profile = dynamic(() => import('@/frontend/students/components/Profile').then(mod => mod.Profile))
+const LevelPath = dynamic(() => import('@/frontend/students/components/LevelPath').then(mod => mod.LevelPath))
+import { Search, User, LogOut, Settings as SettingsIcon, UserCircle, ChevronDown } from 'lucide-react'
+import { NotificationBell } from '@/frontend/students/components/NotificationBell'
+import { AnnouncementBanner } from '@/frontend/students/components/AnnouncementBanner'
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 export default function StudentHome() {
   const router = useRouter()

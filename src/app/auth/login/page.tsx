@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 'use client'
 
 import { useState } from 'react'
@@ -288,4 +289,11 @@ export default function LoginPage() {
       </div>
     </div>
   )
+=======
+import React from 'react'
+import { AuthExperience } from '@/frontend/users/components/auth/AuthExperience'
+
+export default function LoginPage() {
+  return <AuthExperience initialMode="signin" />
+>>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 }
