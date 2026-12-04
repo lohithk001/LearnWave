@@ -1,18 +1,6 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-<<<<<<< HEAD
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DashboardLayout } from '@/components/layout/dashboard-layout'
-import { PDFPreview } from '@/components/ui/pdf-preview'
-import { useResourceHub } from '@/hooks/useResourceHub'
-=======
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
 import { Button } from '@/frontend/components/ui/button'
 import { Input } from '@/frontend/components/ui/input'
@@ -23,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
 import { PDFPreview } from '@/frontend/components/ui/pdf-preview'
 import { useResourceHub } from '@/frontend/hooks/useResourceHub'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { 
   BookOpen, 
   Download, 

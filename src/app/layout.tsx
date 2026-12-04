@@ -1,16 +1,9 @@
 import type { Metadata } from "next";
 import { Urbanist } from "next/font/google";
-<<<<<<< HEAD
-import "./globals.css";
-import { Toaster } from "@/components/ui/sonner";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { UIProvider } from "@/contexts/UIContext";
-=======
 import "@/frontend/styles/globals.css";
 import { Toaster } from "@/frontend/components/ui/sonner";
 import { AuthProvider } from "@/frontend/contexts/AuthContext";
 import { UIProvider } from "@/frontend/contexts/UIContext";
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { Analytics } from "@vercel/analytics/next";
 
 const urbanist = Urbanist({

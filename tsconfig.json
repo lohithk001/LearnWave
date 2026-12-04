@@ -24,15 +24,12 @@
       }
     ],
     "paths": {
-<<<<<<< HEAD
-=======
       "@/frontend/*": [
         "./frontend/*"
       ],
       "@/backend/*": [
         "./backend/*"
       ],
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
       "@/*": [
         "./src/*"
       ]

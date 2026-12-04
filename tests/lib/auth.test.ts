@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-<<<<<<< HEAD
-import { hashPassword, verifyPassword, generateToken, verifyToken } from '@/lib/auth'
-=======
 import { hashPassword, verifyPassword, generateToken, verifyToken } from '@/backend/lib/auth'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 describe('Auth Helpers', () => {
   describe('Password Hashing', () => {

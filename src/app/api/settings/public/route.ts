@@ -1,9 +1,5 @@
 import { NextResponse } from 'next/server'
-<<<<<<< HEAD
-import { db } from '@/lib/db'
-=======
 import { db } from '@/backend/lib/db'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 export async function GET() {
   try {

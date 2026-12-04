@@ -2,34 +2,20 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-<<<<<<< HEAD
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-=======
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
 import { Button } from '@/frontend/components/ui/button'
 import { Badge } from '@/frontend/components/ui/badge'
 import { Input } from '@/frontend/components/ui/input'
 import { Textarea } from '@/frontend/components/ui/textarea'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-<<<<<<< HEAD
-} from '@/components/ui/select'
-import { useStudentProfile } from '@/hooks/useStudentProfile'
-import { useAuth } from '@/contexts/AuthContext'
-=======
 } from '@/frontend/components/ui/select'
 import { useStudentProfile } from '@/frontend/hooks/useStudentProfile'
 import { useAuth } from '@/frontend/contexts/AuthContext'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import {
   User,
   Mail,

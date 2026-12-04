@@ -1,20 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-<<<<<<< HEAD
-import { useAuth } from '@/contexts/AuthContext'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Textarea } from '@/components/ui/textarea'
-import { Calendar } from '@/components/ui/calendar'
-import { DashboardLayout } from '@/components/layout/dashboard-layout'
-import { useRealtimeUpdates } from '@/hooks/useRealtimeUpdates'
-=======
 import { useAuth } from '@/frontend/contexts/AuthContext'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
 import { Button } from '@/frontend/components/ui/button'
@@ -27,7 +13,6 @@ import { Textarea } from '@/frontend/components/ui/textarea'
 import { Calendar } from '@/frontend/components/ui/calendar'
 import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
 import { useRealtimeUpdates } from '@/frontend/hooks/useRealtimeUpdates'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { 
   Users, 
   Search, 

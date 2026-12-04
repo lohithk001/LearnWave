@@ -1,15 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-<<<<<<< HEAD
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { DashboardLayout } from '@/components/layout/dashboard-layout'
-import { useAuth } from '@/contexts/AuthContext'
-=======
 import { Card, CardContent, CardHeader, CardTitle } from '@/frontend/components/ui/card'
 import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
 import { useAuth } from '@/frontend/contexts/AuthContext'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import {
   BarChart3,
   Users as UsersIcon,

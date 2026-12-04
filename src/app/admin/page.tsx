@@ -2,23 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-<<<<<<< HEAD
-import { Sidebar } from '@/components/Sidebar'
-import { useAuth } from '@/contexts/AuthContext'
-import { useUI } from '@/contexts/UIContext'
-import { DashboardView } from '@/components/admin/DashboardView'
-import { UsersView } from '@/components/admin/UsersView'
-import { MentorsView } from '@/components/admin/MentorsView'
-import { SettingsView } from '@/components/admin/SettingsView'
-import { AnnouncementsView } from '@/components/admin/AnnouncementsView'
-import { SessionsView } from '@/components/admin/SessionsView'
-import { ResourcesView } from '@/components/admin/ResourcesView'
-import { AnalyticsView } from '@/components/admin/AnalyticsView'
-import { Search, User, LogOut, Settings as SettingsIcon, UserCircle, ChevronDown, Moon, Sun } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import { NotificationBell } from '@/components/student/NotificationBell'
-import { AnnouncementBanner } from '@/components/student/AnnouncementBanner'
-=======
 import { Sidebar } from '@/frontend/components/layout/Sidebar'
 import { useAuth } from '@/frontend/contexts/AuthContext'
 import { useUI } from '@/frontend/contexts/UIContext'
@@ -34,7 +17,6 @@ import { Search, User, LogOut, Settings as SettingsIcon, UserCircle, ChevronDown
 import { useTheme } from 'next-themes'
 import { NotificationBell } from '@/frontend/students/components/NotificationBell'
 import { AnnouncementBanner } from '@/frontend/students/components/AnnouncementBanner'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 export default function AdminPortal() {
   const router = useRouter()

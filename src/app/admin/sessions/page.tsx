@@ -1,15 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-<<<<<<< HEAD
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { DashboardLayout } from '@/components/layout/dashboard-layout'
-import { useToast } from '@/hooks/use-toast'
-=======
 import { Card, CardContent, CardHeader, CardTitle } from '@/frontend/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/frontend/components/ui/table'
 import { Badge } from '@/frontend/components/ui/badge'
@@ -17,7 +8,6 @@ import { Button } from '@/frontend/components/ui/button'
 import { Input } from '@/frontend/components/ui/input'
 import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
 import { useToast } from '@/frontend/hooks/use-toast'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { format } from 'date-fns'
 import { Loader2, Video, Search, ExternalLink, Calendar, User, UserCheck, Settings as SettingsIcon } from 'lucide-react'
 

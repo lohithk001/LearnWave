@@ -3,27 +3,6 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-<<<<<<< HEAD
-import { Sidebar } from '@/components/Sidebar'
-import { WelcomeCard } from '@/components/student/WelcomeCard'
-import { useAuth } from '@/contexts/AuthContext'
-import { useUI } from '@/contexts/UIContext'
-
-// Dynamic imports for large components to save memory and improve performance
-const HomeContent = dynamic(() => import('@/components/student/HomeContent').then(mod => mod.HomeContent))
-const ResourceHub = dynamic(() => import('@/components/student/ResourceHub').then(mod => mod.ResourceHub))
-const AIAssistant = dynamic(() => import('@/components/student/AIAssistant').then(mod => mod.AIAssistant))
-const Announcements = dynamic(() => import('@/components/student/Announcements').then(mod => mod.Announcements))
-const Community = dynamic(() => import('@/components/student/Community').then(mod => mod.Community))
-const Mentors = dynamic(() => import('@/components/student/Mentors').then(mod => mod.Mentors))
-const BookedSessions = dynamic(() => import('@/components/student/BookedSessions').then(mod => mod.BookedSessions))
-const Settings = dynamic(() => import('@/components/student/Settings').then(mod => mod.Settings))
-const Profile = dynamic(() => import('@/components/student/Profile').then(mod => mod.Profile))
-const LevelPath = dynamic(() => import('@/components/student/LevelPath').then(mod => mod.LevelPath))
-import { Search, User, LogOut, Settings as SettingsIcon, UserCircle, ChevronDown } from 'lucide-react'
-import { NotificationBell } from '@/components/student/NotificationBell'
-import { AnnouncementBanner } from '@/components/student/AnnouncementBanner'
-=======
 import { Sidebar } from '@/frontend/components/layout/Sidebar'
 import { WelcomeCard } from '@/frontend/students/components/WelcomeCard'
 import { useAuth } from '@/frontend/contexts/AuthContext'
@@ -43,7 +22,6 @@ const LevelPath = dynamic(() => import('@/frontend/students/components/LevelPath
 import { Search, User, LogOut, Settings as SettingsIcon, UserCircle, ChevronDown } from 'lucide-react'
 import { NotificationBell } from '@/frontend/students/components/NotificationBell'
 import { AnnouncementBanner } from '@/frontend/students/components/AnnouncementBanner'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 
 export default function StudentHome() {
   const router = useRouter()

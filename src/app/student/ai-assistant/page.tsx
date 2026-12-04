@@ -1,22 +1,6 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-<<<<<<< HEAD
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Progress } from '@/components/ui/progress'
-import { DashboardLayout } from '@/components/layout/dashboard-layout'
-import { useAIAssistant } from '@/hooks/useAIAssistant'
-import { useAuth } from '@/contexts/AuthContext'
-import RAGChat from '@/components/student/rag-chat'
-=======
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
 import { Button } from '@/frontend/components/ui/button'
 import { Input } from '@/frontend/components/ui/input'
@@ -31,7 +15,6 @@ import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
 import { useAIAssistant } from '@/frontend/hooks/useAIAssistant'
 import { useAuth } from '@/frontend/contexts/AuthContext'
 import RAGChat from '@/frontend/students/components/rag-chat'
->>>>>>> 382a4c9 (feat: restructure frontend/backend, redesign landing page and auth experience)
 import { 
   Brain, 
   FileText, 
