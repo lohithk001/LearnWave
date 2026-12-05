@@ -55,13 +55,13 @@ export function NotificationBell({ isDark = false }: { isDark?: boolean }) {
         className={`p-2 rounded-xl transition-all relative ${
           isDark 
             ? 'text-[#a9a29e] hover:text-[#f4f4f0] hover:bg-[#2a2826]' 
-            : 'text-[#8A919B] hover:text-[#1E1E1E] hover:bg-white'
+            : 'text-[#858585] hover:text-[#151515] hover:bg-white'
         }`}
       >
         <Bell size={18} />
         {unreadCount > 0 && (
           <span className={`absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white ${
-            isDark ? 'bg-red-500 border-2 border-[#1c1b19]' : 'bg-red-500 border-2 border-[#E8EDF3]'
+            isDark ? 'bg-red-500 border-2 border-[#1c1b19]' : 'bg-red-500 border-2 border-[#F1F2F4]'
           }`}>
             {unreadCount}
           </span>
@@ -72,38 +72,38 @@ export function NotificationBell({ isDark = false }: { isDark?: boolean }) {
         <div className={`absolute right-0 top-full mt-2 w-80 rounded-2xl shadow-lg border py-2 z-50 ${
           isDark 
             ? 'bg-[#2a2826] border-[#42413b]' 
-            : 'bg-white border-[#DDE3EA]'
+            : 'bg-white border-[#ECEDEF]'
         }`}>
           <div className={`px-4 py-2 font-bold text-sm border-b ${
-            isDark ? 'text-[#f4f4f0] border-[#42413b]' : 'text-[#1E1E1E] border-[#DDE3EA]'
+            isDark ? 'text-[#f4f4f0] border-[#42413b]' : 'text-[#151515] border-[#ECEDEF]'
           }`}>
             Notifications
           </div>
           <div className="max-h-80 overflow-y-auto">
             {announcements.length === 0 ? (
-              <div className={`px-4 py-8 text-center text-sm ${isDark ? 'text-[#a9a29e]' : 'text-[#8A919B]'}`}>
+              <div className={`px-4 py-8 text-center text-sm ${isDark ? 'text-[#a9a29e]' : 'text-[#858585]'}`}>
                 No new notifications
               </div>
             ) : (
               announcements.map(announcement => (
                 <div key={announcement.id} className={`p-4 border-b last:border-b-0 hover:bg-black/5 dark:hover:bg-white/5 transition-colors ${
-                  isDark ? 'border-[#42413b]' : 'border-[#DDE3EA]'
+                  isDark ? 'border-[#42413b]' : 'border-[#ECEDEF]'
                 }`}>
                   <div className="flex gap-3">
                     <div className={`mt-0.5 p-1.5 rounded-md ${
                       announcement.priority === 'HIGH' ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' :
-                      isDark ? 'bg-[#1c1b19] text-[#c8ced8]' : 'bg-[#E8EDF3] text-[#1E1E1E]'
+                      isDark ? 'bg-[#1c1b19] text-[#c8ced8]' : 'bg-[#F1F2F4] text-[#151515]'
                     }`}>
                       <Megaphone size={14} />
                     </div>
                     <div>
-                      <h4 className={`text-sm font-semibold ${isDark ? 'text-[#f4f4f0]' : 'text-[#1E1E1E]'}`}>
+                      <h4 className={`text-sm font-semibold ${isDark ? 'text-[#f4f4f0]' : 'text-[#151515]'}`}>
                         {announcement.title}
                       </h4>
-                      <p className={`text-xs mt-1 line-clamp-2 ${isDark ? 'text-[#a9a29e]' : 'text-[#8A919B]'}`}>
+                      <p className={`text-xs mt-1 line-clamp-2 ${isDark ? 'text-[#a9a29e]' : 'text-[#858585]'}`}>
                         {announcement.content}
                       </p>
-                      <span className={`text-[10px] mt-2 block ${isDark ? 'text-[#a9a29e]/70' : 'text-[#8A919B]/70'}`}>
+                      <span className={`text-[10px] mt-2 block ${isDark ? 'text-[#a9a29e]/70' : 'text-[#858585]/70'}`}>
                         {new Date(announcement.created_at).toLocaleDateString()}
                       </span>
                     </div>

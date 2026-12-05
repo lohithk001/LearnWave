@@ -1,501 +1,575 @@
-'use client';
-import React, { useState, useEffect } from 'react';
-import { BookOpen, FileText, Download, Search, Sparkles, ArrowRight, ArrowLeft, Video, Book, LayoutGrid, FileQuestion, Eye } from 'lucide-react';
-import { VTU_SCHEME_2025, getSubjectsForSemester } from '@/frontend/lib/vtu-scheme-2025';
+'use client'
+
+import React, { useState, useEffect, useMemo } from 'react'
+import {
+  BookOpen,
+  FileText,
+  Download,
+  Search,
+  ArrowLeft,
+  Video,
+  Book,
+  FileQuestion,
+  Eye,
+  ThumbsUp,
+  ThumbsDown,
+  X,
+  FolderOpen,
+  Layers,
+} from 'lucide-react'
+import { useAuth } from '@/frontend/contexts/AuthContext'
+import { VTU_SCHEME_2025, getSubjectsForSemester } from '@/frontend/lib/vtu-scheme-2025'
+import { WorkspaceHeader, WorkspaceCard } from '@/frontend/components/layout/WorkspacePrimitives'
+
+interface ResourceItem {
+  id: string
+  title: string
+  type?: string
+  fileSize?: number
+  fileUrl: string
+  uploadedBy?: string
+  upvotes?: number
+  downvotes?: number
+  subject?: string
+  module_number?: number
+}
+
+const BRANCH_OPTIONS = [
+  { code: 'CSE', label: 'CSE' },
+  { code: 'ISE', label: 'ISE' },
+  { code: 'AIML', label: 'AI & ML' },
+  { code: 'ECE', label: 'ECE' },
+  { code: 'ME', label: 'ME' },
+  { code: 'CE', label: 'CE' },
+]
+
+function mapProfileBranchToCode(branch?: string): string {
+  if (!branch) return 'CSE'
+  const upper = branch.toUpperCase()
+  if (upper.includes('INFORMATION')) return 'ISE'
+  if (upper.includes('ELECTRONICS')) return 'ECE'
+  if (upper.includes('MECHANICAL')) return 'ME'
+  if (upper.includes('CIVIL')) return 'CE'
+  if (upper.includes('ARTIFICIAL') || upper.includes('AIML')) return 'AIML'
+  return 'CSE'
+}
 
 export function ResourceHub() {
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedSemester, setSelectedSemester] = useState('3');
-    const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
-    const [selectedModule, setSelectedModule] = useState<number | string | null>(null); // 1-5, or 'papers', 'syllabus'
-    const [resources, setResources] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
+  const { user, token } = useAuth()
 
-    // PDF Preview Modal State
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const [previewTitle, setPreviewTitle] = useState('');
+  const [selectedScheme, setSelectedScheme] = useState<'2025' | '2022'>('2025')
+  const [selectedBranch, setSelectedBranch] = useState<string>('CSE')
+  const [selectedSemester, setSelectedSemester] = useState<string>('5')
+  const [searchQuery, setSearchQuery] = useState('')
 
-    const getCorrectFileUrl = (url: string) => {
-        if (!url) return '';
-        if (url.startsWith('/uploads/')) {
-            return `/api${url}`;
-        }
-        return url;
-    };
+  const [selectedSubject, setSelectedSubject] = useState<string | null>(null)
+  const [selectedModule, setSelectedModule] = useState<number | 'papers' | 'syllabus' | 'library'>(1)
+  const [resources, setResources] = useState<ResourceItem[]>([])
+  const [loading, setLoading] = useState(false)
+  const [actionError, setActionError] = useState('')
 
-    // Preferences
-    const [preferencesSet, setPreferencesSet] = useState(false);
-    const [selectedScheme, setSelectedScheme] = useState('2025');
-    const [selectedBranch, setSelectedBranch] = useState('CSE');
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewTitle, setPreviewTitle] = useState('')
 
-    useEffect(() => {
-        const savedScheme = localStorage.getItem('vtu_scheme');
-        const savedBranch = localStorage.getItem('vtu_branch');
-        if (savedScheme && savedBranch) {
-            setSelectedScheme(savedScheme);
-            setSelectedBranch(savedBranch);
-            setPreferencesSet(true);
-        }
-    }, []);
-
-    const savePreferences = () => {
-        localStorage.setItem('vtu_scheme', selectedScheme);
-        localStorage.setItem('vtu_branch', selectedBranch);
-        setPreferencesSet(true);
-    };
-
-    // Get subjects for current semester
-    let currentSubjects: string[] = [];
-    
-    if (selectedScheme === '2025' && (selectedBranch === 'CSE' || parseInt(selectedSemester) <= 2)) {
-        currentSubjects = selectedSemester ? getSubjectsForSemester(parseInt(selectedSemester)) : [];
+  useEffect(() => {
+    const savedScheme = localStorage.getItem('vtu_scheme')
+    const savedBranch = localStorage.getItem('vtu_branch')
+    if (savedScheme === '2022' || savedScheme === '2025') {
+      setSelectedScheme(savedScheme)
     }
-    
-    const filteredSubjects = currentSubjects.filter(s =>
-        s.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    if (savedBranch) {
+      setSelectedBranch(savedBranch)
+    } else if (user?.branch) {
+      setSelectedBranch(mapProfileBranchToCode(user.branch))
+    }
+    if (user?.semester) {
+      setSelectedSemester(String(user.semester))
+    }
+  }, [user?.branch, user?.semester])
 
-    // Fetch resources when a module/subject is selected
-    useEffect(() => {
-        if (selectedSubject && selectedModule) {
-            const fetchResources = async () => {
-                setLoading(true);
-                try {
-                    const token = localStorage.getItem('token');
-                    let url = `/api/resources?semester=${selectedSemester}&subject=${encodeURIComponent(selectedSubject)}`;
-                    
-                    if (typeof selectedModule === 'number') {
-                        url += `&module_number=${selectedModule}`;
-                    } else if (selectedModule === 'papers') {
-                        url += `&type=QUESTION_PAPER`;
-                    } else if (selectedModule === 'syllabus') {
-                        url += `&type=SYLLABUS`;
-                    } else if (selectedModule === 'library') {
-                        url = `/api/resources?is_library=true`;
-                    }
+  const handleSchemeChange = (scheme: '2025' | '2022') => {
+    setSelectedScheme(scheme)
+    localStorage.setItem('vtu_scheme', scheme)
+  }
 
-                    const res = await fetch(url, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    
-                    if (res.ok) {
-                        const data = await res.json();
-                        setResources(data.resources || []);
-                    }
-                } catch (error) {
-                    console.error("Failed to fetch resources", error);
-                } finally {
-                    setLoading(false);
-                }
-            };
-            fetchResources();
+  const handleBranchChange = (branch: string) => {
+    setSelectedBranch(branch)
+    localStorage.setItem('vtu_branch', branch)
+  }
+
+  const getCorrectFileUrl = (url: string) => {
+    if (!url) return ''
+    if (url.startsWith('/uploads/')) return `/api${url}`
+    return url
+  }
+
+  const semesterNumber = parseInt(selectedSemester, 10) || 1
+  const semesterInfo = VTU_SCHEME_2025[semesterNumber as keyof typeof VTU_SCHEME_2025]
+
+  const subjectsWithMeta = useMemo(() => {
+    const all = getSubjectsForSemester(semesterNumber)
+    const theorySet = new Set(semesterInfo?.subjects || [])
+    const labSet = new Set(semesterInfo?.labs || [])
+
+    return all
+      .filter((name) => name.toLowerCase().includes(searchQuery.toLowerCase()))
+      .map((name) => ({
+        name,
+        category: labSet.has(name)
+          ? 'Lab'
+          : theorySet.has(name)
+          ? 'Core'
+          : 'Elective / Audit',
+      }))
+  }, [semesterNumber, semesterInfo, searchQuery])
+
+  useEffect(() => {
+    if (!selectedSubject) return
+
+    let cancelled = false
+    const fetchResources = async () => {
+      setLoading(true)
+      setActionError('')
+      try {
+        let url = `/api/resources?semester=${selectedSemester}&subject=${encodeURIComponent(selectedSubject)}`
+        if (typeof selectedModule === 'number') {
+          url += `&module_number=${selectedModule}`
+        } else if (selectedModule === 'papers') {
+          url += `&type=QUESTION_PAPER`
+        } else if (selectedModule === 'syllabus') {
+          url += `&type=SYLLABUS`
+        } else if (selectedModule === 'library') {
+          url = `/api/resources?is_library=true`
         }
-    }, [selectedSubject, selectedModule, selectedSemester]);
 
-    const formatSize = (bytes: number) => {
-        if (!bytes) return '0 B';
-        const k = 1024;
-        const sizes = ['B', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-    };
+        const headers: Record<string, string> = {}
+        if (token) headers.Authorization = `Bearer ${token}`
 
-    const getIconForType = (type: string) => {
-        switch(type?.toUpperCase()) {
-            case 'VIDEO': return <Video size={18} className="text-blue-500" />;
-            case 'QUESTION_PAPER': return <FileQuestion size={18} className="text-purple-500" />;
-            case 'SYLLABUS': return <Book size={18} className="text-orange-500" />;
-            default: return <FileText size={18} className="text-[#1E1E1E]" />;
+        const res = await fetch(url, { headers })
+        if (!cancelled) {
+          if (res.ok) {
+            const data = await res.json()
+            setResources(Array.isArray(data.resources) ? data.resources : [])
+          } else {
+            setResources([])
+          }
         }
-    };
-
-    const handleVote = async (resourceId: string, voteType: 'upvote' | 'downvote') => {
-        try {
-            const token = localStorage.getItem('token');
-            const res = await fetch('/api/resources/rate', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({ resourceId, voteType })
-            });
-
-            if (res.ok) {
-                const data = await res.json();
-                setResources(prev => prev.map(r => {
-                    if (r.id === resourceId) {
-                        return { ...r, upvotes: data.upvotes, downvotes: data.downvotes };
-                    }
-                    return r;
-                }));
-            } else {
-                const err = await res.json();
-                alert(err.error || 'Failed to register vote.');
-            }
-        } catch (error) {
-            console.error('Failed to vote:', error);
-        }
-    };
-
-    // View: Onboarding / Preferences Setup
-    if (!preferencesSet) {
-        return (
-            <div className="max-w-2xl mx-auto pt-8 pb-32 animate-in fade-in zoom-in duration-500">
-                <div className="bg-white border border-[#DDE3EA] rounded-3xl p-8 shadow-sm">
-                    <div className="text-center mb-8">
-                        <div className="w-16 h-16 bg-[#F4F6F8] rounded-2xl flex items-center justify-center mx-auto mb-4 text-[#1E1E1E]">
-                            <BookOpen size={32} />
-                        </div>
-                        <h2 className="text-2xl font-extrabold text-[#1E1E1E]">Set Up Your Resource Hub</h2>
-                        <p className="text-[#8A919B] mt-2">Select your VTU scheme and branch to get personalized study materials.</p>
-                    </div>
-
-                    <div className="space-y-6">
-                        <div>
-                            <label className="text-sm font-bold text-[#1E1E1E] mb-3 block">1. Select VTU Scheme</label>
-                            <div className="grid grid-cols-2 gap-4">
-                                <button
-                                    onClick={() => setSelectedScheme('2025')}
-                                    className={`p-4 rounded-xl border-2 text-left transition-all ${selectedScheme === '2025' ? 'border-[#1E1E1E] bg-[#1E1E1E]/5' : 'border-[#DDE3EA] hover:border-[#8A919B]'}`}
-                                >
-                                    <div className="font-bold text-[#1E1E1E]">2025 Scheme</div>
-                                    <div className="text-xs text-[#8A919B] mt-1">Latest NEP Curriculum</div>
-                                </button>
-                                <button
-                                    onClick={() => setSelectedScheme('2022')}
-                                    className={`p-4 rounded-xl border-2 text-left transition-all ${selectedScheme === '2022' ? 'border-[#1E1E1E] bg-[#1E1E1E]/5' : 'border-[#DDE3EA] hover:border-[#8A919B]'}`}
-                                >
-                                    <div className="font-bold text-[#1E1E1E]">2022 Scheme</div>
-                                    <div className="text-xs text-[#8A919B] mt-1">Previous Curriculum</div>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="text-sm font-bold text-[#1E1E1E] mb-3 block">2. Select Your Branch</label>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                {['CSE', 'ECE', 'ISE', 'ME', 'CE', 'AIML'].map(branch => (
-                                    <button
-                                        key={branch}
-                                        onClick={() => setSelectedBranch(branch)}
-                                        className={`p-3 rounded-xl border-2 text-center transition-all font-semibold ${selectedBranch === branch ? 'border-[#1E1E1E] bg-[#1E1E1E]/5 text-[#1E1E1E]' : 'border-[#DDE3EA] text-[#8A919B] hover:border-[#8A919B]'}`}
-                                    >
-                                        {branch}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <button
-                            onClick={savePreferences}
-                            className="w-full bg-[#1E1E1E] text-white font-bold py-4 rounded-xl hover:bg-[#333] transition-colors mt-4 flex items-center justify-center gap-2"
-                        >
-                            Continue to Resource Hub <ArrowRight size={18} />
-                        </button>
-                    </div>
-                </div>
-            </div>
-        );
+      } catch (err) {
+        console.error('Failed to fetch resources:', err)
+        if (!cancelled) setActionError('Could not load resources. Please try again.')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
 
-    // View: Subject Details
-    if (selectedSubject) {
-        return (
-            <div className="space-y-6 animate-in fade-in duration-300">
-                <button 
-                    onClick={() => { setSelectedSubject(null); setSelectedModule(null); setResources([]); }}
-                    className="flex items-center gap-2 text-[#8A919B] hover:text-[#1E1E1E] transition-colors font-semibold text-sm"
-                >
-                    <ArrowLeft size={16} /> Back to Semester {selectedSemester} Subjects
-                </button>
-                
-                <div>
-                    <h3 className="text-3xl font-extrabold text-[#1E1E1E] tracking-tight">{selectedSubject}</h3>
-                    <p className="text-[#8A919B] text-sm mt-1">VTU 2025 Scheme • Semester {selectedSemester}</p>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                    {/* Left Sidebar: Modules & Categories */}
-                    <div className="lg:col-span-1 space-y-2">
-                        <div className="text-xs font-bold text-[#8A919B] uppercase tracking-wider mb-3">Modules</div>
-                        {[1, 2, 3, 4, 5].map(mod => (
-                            <button
-                                key={mod}
-                                onClick={() => setSelectedModule(mod)}
-                                className={`w-full text-left px-4 py-3 rounded-xl transition-colors font-semibold flex items-center justify-between ${
-                                    selectedModule === mod 
-                                        ? 'bg-[#1E1E1E] text-white shadow-md' 
-                                        : 'bg-white border border-[#DDE3EA] text-[#1E1E1E] hover:bg-[#F4F6F8]'
-                                }`}
-                            >
-                                <span>Module {mod}</span>
-                                <LayoutGrid size={16} className={selectedModule === mod ? 'text-[#D4E4C8]' : 'text-[#8A919B]'} />
-                            </button>
-                        ))}
-                        
-                        <div className="text-xs font-bold text-[#8A919B] uppercase tracking-wider mt-6 mb-3">Other Materials</div>
-                        <button
-                            onClick={() => setSelectedModule('papers')}
-                            className={`w-full text-left px-4 py-3 rounded-xl transition-colors font-semibold flex items-center justify-between ${
-                                selectedModule === 'papers' 
-                                    ? 'bg-[#1E1E1E] text-white shadow-md' 
-                                    : 'bg-white border border-[#DDE3EA] text-[#1E1E1E] hover:bg-[#F4F6F8]'
-                            }`}
-                        >
-                            <span>Question Papers</span>
-                            <FileQuestion size={16} className={selectedModule === 'papers' ? 'text-[#D4E4C8]' : 'text-[#8A919B]'} />
-                        </button>
-                        <button
-                            onClick={() => setSelectedModule('syllabus')}
-                            className={`w-full text-left px-4 py-3 rounded-xl transition-colors font-semibold flex items-center justify-between ${
-                                selectedModule === 'syllabus' 
-                                    ? 'bg-[#1E1E1E] text-white shadow-md' 
-                                    : 'bg-white border border-[#DDE3EA] text-[#1E1E1E] hover:bg-[#F4F6F8]'
-                            }`}
-                        >
-                            <span>Syllabus PDF</span>
-                            <Book size={16} className={selectedModule === 'syllabus' ? 'text-[#D4E4C8]' : 'text-[#8A919B]'} />
-                        </button>
-                        <button
-                            onClick={() => setSelectedModule('library')}
-                            className={`w-full text-left px-4 py-3 rounded-xl transition-colors font-semibold flex items-center justify-between ${
-                                selectedModule === 'library' 
-                                    ? 'bg-[#1E1E1E] text-white shadow-md' 
-                                    : 'bg-white border border-[#DDE3EA] text-[#1E1E1E] hover:bg-[#F4F6F8]'
-                            }`}
-                        >
-                            <span>Virtual Library (Books)</span>
-                            <BookOpen size={16} className={selectedModule === 'library' ? 'text-[#D4E4C8]' : 'text-[#8A919B]'} />
-                        </button>
-                    </div>
-
-                    {/* Right Content: Resources List */}
-                    <div className="lg:col-span-3">
-                        {!selectedModule ? (
-                            <div className="h-full min-h-[300px] border-2 border-dashed border-[#DDE3EA] rounded-3xl flex flex-col items-center justify-center text-center p-8 bg-white/50">
-                                <div className="w-16 h-16 bg-[#F4F6F8] rounded-2xl flex items-center justify-center mb-4 text-[#8A919B]">
-                                    <BookOpen size={32} />
-                                </div>
-                                <h4 className="text-[#1E1E1E] font-bold text-lg">Select a Module</h4>
-                                <p className="text-[#8A919B] text-sm mt-2 max-w-sm">Choose a module or material type from the left sidebar to view its resources, notes, and questions.</p>
-                            </div>
-                        ) : (
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between border-b border-[#DDE3EA] pb-4 mb-6">
-                                    <h4 className="text-xl font-bold text-[#1E1E1E]">
-                                        {typeof selectedModule === 'number' ? `Module ${selectedModule} Resources` : 
-                                         selectedModule === 'papers' ? 'Previous & Model Question Papers' : 
-                                         selectedModule === 'library' ? 'Virtual Library Books' : 'Syllabus Copies'}
-                                    </h4>
-                                    <span className="text-sm font-semibold px-3 py-1 bg-[#F4F6F8] rounded-lg text-[#8A919B]">
-                                        {resources.length} items
-                                    </span>
-                                </div>
-
-                                {loading ? (
-                                    <div className="flex justify-center p-12">
-                                        <div className="w-8 h-8 border-4 border-[#1E1E1E] border-t-transparent rounded-full animate-spin"></div>
-                                    </div>
-                                ) : resources.length === 0 ? (
-                                    <div className="text-center py-16 bg-white border border-[#DDE3EA] rounded-2xl">
-                                        <p className="text-[#8A919B] font-medium">No resources found for this section yet.</p>
-                                    </div>
-                                ) : (
-                                    <div className="grid gap-4">
-                                        {resources.map((resource) => (
-                                            <div key={resource.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border border-[#DDE3EA] rounded-2xl hover:border-[#1E1E1E] hover:shadow-md transition-all group gap-4">
-                                                <div className="flex items-center gap-4 flex-1 min-w-0">
-                                                    <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-[#F4F6F8] group-hover:bg-[#D4E4C8] transition-colors">
-                                                        {getIconForType(resource.type)}
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <h5 className="text-[#1E1E1E] font-bold text-base truncate">{resource.title}</h5>
-                                                        <div className="flex items-center gap-2 text-[#8A919B] text-xs mt-1">
-                                                            <span className="font-semibold bg-[#F4F6F8] px-2 py-0.5 rounded text-[#1E1E1E]">{resource.type || 'DOCUMENT'}</span>
-                                                            <span>·</span>
-                                                            <span>{formatSize(resource.fileSize)}</span>
-                                                            <span>·</span>
-                                                            <span>By {resource.uploadedBy}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-2 shrink-0 sm:ml-4 w-full sm:w-auto">
-                                                    <div className="flex items-center gap-1 bg-[#F4F6F8] border border-[#DDE3EA] rounded-xl px-2 py-1 shrink-0">
-                                                        <button
-                                                            onClick={() => handleVote(resource.id, 'upvote')}
-                                                            className="hover:text-green-600 text-slate-400 p-1 transition-colors text-xs"
-                                                            title="Helpful note"
-                                                        >
-                                                            👍
-                                                        </button>
-                                                        <span className="text-xs font-black text-[#1E1E1E] min-w-[16px] text-center">
-                                                            {(resource.upvotes || 0) - (resource.downvotes || 0)}
-                                                        </span>
-                                                        <button
-                                                            onClick={() => handleVote(resource.id, 'downvote')}
-                                                            className="hover:text-red-600 text-slate-400 p-1 transition-colors text-xs"
-                                                            title="Not helpful"
-                                                        >
-                                                            👎
-                                                        </button>
-                                                    </div>
-                                                    <button
-                                                        onClick={() => {
-                                                            setPreviewUrl(getCorrectFileUrl(resource.fileUrl))
-                                                            setPreviewTitle(resource.title)
-                                                        }}
-                                                        className="flex-1 sm:flex-initial justify-center bg-[#F4F6F8] text-[#1E1E1E] text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-[#1E1E1E] hover:text-white transition-colors flex items-center gap-2"
-                                                    >
-                                                        <Eye size={14} /> View
-                                                    </button>
-                                                    <a href={getCorrectFileUrl(resource.fileUrl)} target="_blank" rel="noreferrer" className="flex-1 sm:flex-initial justify-center bg-[#F4F6F8] text-[#1E1E1E] text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-[#1E1E1E] hover:text-white transition-colors flex items-center gap-2">
-                                                        <Download size={14} /> Download
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* PDF Preview Modal */}
-                {previewUrl && (
-                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-                        <div className="bg-white rounded-3xl overflow-hidden shadow-2xl max-w-5xl w-full h-[85vh] flex flex-col animate-in zoom-in-95 duration-200">
-                            {/* Modal Header */}
-                            <div className="flex items-center justify-between p-6 border-b border-[#DDE3EA] bg-[#F4F6F8]">
-                                <div>
-                                    <h4 className="text-[#1E1E1E] font-black text-lg">{previewTitle}</h4>
-                                    <p className="text-[#8A919B] text-xs font-semibold uppercase tracking-wider mt-0.5">Document Preview</p>
-                                </div>
-                                <button
-                                    onClick={() => { setPreviewUrl(null); setPreviewTitle(''); }}
-                                    className="w-10 h-10 rounded-full bg-white border border-[#DDE3EA] text-[#1E1E1E] hover:bg-[#1E1E1E] hover:text-white transition-colors flex items-center justify-center font-bold"
-                                >
-                                    ✕
-                                </button>
-                            </div>
-                            
-                            {/* Modal Content */}
-                            <div className="flex-1 bg-slate-100 p-4">
-                                {previewUrl.toLowerCase().endsWith('.pdf') || previewUrl.toLowerCase().includes('.pdf') ? (
-                                    <iframe
-                                        src={`${previewUrl}#toolbar=0`}
-                                        className="w-full h-full rounded-2xl border border-[#DDE3EA] shadow-inner"
-                                        title={previewTitle}
-                                    />
-                                ) : (
-                                    <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 bg-white rounded-2xl">
-                                        <FileText size={48} className="text-[#8A919B] mb-4" />
-                                        <h5 className="font-bold text-lg text-[#1E1E1E]">Interactive Preview Unavailable</h5>
-                                        <p className="text-sm text-[#8A919B] max-w-sm mt-2">
-                                            This file format cannot be previewed in the browser. Please use the download option to view the contents.
-                                        </p>
-                                        <a
-                                            href={previewUrl}
-                                            download
-                                            className="mt-6 px-6 py-3 bg-[#1E1E1E] hover:bg-[#333] text-white font-bold rounded-xl transition-all"
-                                        >
-                                            Download File
-                                        </a>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
-        );
+    fetchResources()
+    return () => {
+      cancelled = true
     }
+  }, [selectedSubject, selectedModule, selectedSemester, token])
 
-    // View: Main Hub (Semesters and Subjects)
+  const formatSize = (bytes?: number) => {
+    if (!bytes) return '0 B'
+    const k = 1024
+    const sizes = ['B', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`
+  }
+
+  const getIconForType = (type?: string) => {
+    switch (type?.toUpperCase()) {
+      case 'VIDEO':
+        return <Video size={18} className="text-[#2563EB]" />
+      case 'QUESTION_PAPER':
+        return <FileQuestion size={18} className="text-[#2563EB]" />
+      case 'SYLLABUS':
+        return <Book size={18} className="text-[#2563EB]" />
+      default:
+        return <FileText size={18} className="text-[#151515] dark:text-white" />
+    }
+  }
+
+  const handleVote = async (resourceId: string, voteType: 'upvote' | 'downvote') => {
+    setActionError('')
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (token) headers.Authorization = `Bearer ${token}`
+
+      const res = await fetch('/api/resources/rate', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ resourceId, voteType }),
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        setResources((prev) =>
+          prev.map((r) =>
+            r.id === resourceId
+              ? { ...r, upvotes: data.upvotes, downvotes: data.downvotes }
+              : r
+          )
+        )
+      } else {
+        const err = await res.json().catch(() => ({}))
+        setActionError(err.error || 'Could not register your vote.')
+      }
+    } catch {
+      setActionError('Network error while registering vote.')
+    }
+  }
+
+  // Subject Module Explorer View
+  if (selectedSubject) {
+    const moduleTabs: { key: number | 'papers' | 'syllabus' | 'library'; label: string }[] = [
+      { key: 1, label: 'Module 1' },
+      { key: 2, label: 'Module 2' },
+      { key: 3, label: 'Module 3' },
+      { key: 4, label: 'Module 4' },
+      { key: 5, label: 'Module 5' },
+      { key: 'papers', label: 'Question Papers' },
+      { key: 'syllabus', label: 'Syllabus' },
+      { key: 'library', label: 'Books' },
+    ]
+
     return (
-        <div className="space-y-8 animate-in fade-in duration-300">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <p className="text-[#8A919B] text-xs font-semibold uppercase tracking-[0.2em] mb-1">Study Materials</p>
-                    <h3 className="text-3xl font-extrabold text-[#1E1E1E] tracking-tight">Resource Hub</h3>
-                    <p className="text-[#8A919B] text-sm mt-1">VTU {selectedScheme} Scheme • {selectedBranch} • Semester-wise structure</p>
-                </div>
-                
-                <div className="flex items-center gap-3 w-full md:w-auto">
-                    {/* Search */}
-                    <div className="relative flex-1 md:w-64">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A919B]" />
-                        <input
-                            type="text"
-                            placeholder="Search subjects..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-white border border-[#DDE3EA] text-[#1E1E1E] placeholder-[#B0B7BF] rounded-xl pl-11 pr-4 py-2.5 outline-none focus:border-[#1E1E1E] transition-colors text-sm font-medium"
-                        />
-                    </div>
-                    <button 
-                        onClick={() => setPreferencesSet(false)}
-                        className="px-4 py-2.5 bg-white border border-[#DDE3EA] rounded-xl text-sm font-semibold text-[#8A919B] hover:text-[#1E1E1E] hover:border-[#1E1E1E] transition-all shrink-0"
-                    >
-                        Change Branch
-                    </button>
-                </div>
-            </div>
+      <div className="space-y-6">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedSubject(null)
+            setResources([])
+            setActionError('')
+          }}
+          className="inline-flex items-center gap-2 text-xs font-semibold text-[#858585] hover:text-[#151515] dark:hover:text-white transition-colors cursor-pointer"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>Back to Semester {selectedSemester} Subjects</span>
+        </button>
 
-            {/* Semester Tabs */}
-            <div className="flex overflow-x-auto pb-2 gap-2 hide-scrollbar">
-                {[1, 2, 3, 4, 5, 6, 7, 8].map(s => (
-                    <button
-                        key={s}
-                        onClick={() => setSelectedSemester(String(s))}
-                        className={`whitespace-nowrap px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                            selectedSemester === String(s)
-                                ? 'bg-[#1E1E1E] text-white shadow-md'
-                                : 'bg-white text-[#8A919B] border border-[#DDE3EA] hover:border-[#1E1E1E] hover:text-[#1E1E1E]'
-                        }`}
-                    >
-                        Semester {s}
-                    </button>
-                ))}
-            </div>
+        <WorkspaceHeader
+          title={selectedSubject}
+          description={`VTU ${selectedScheme} Scheme · ${selectedBranch} · Semester ${selectedSemester}`}
+          actions={
+            <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs font-medium text-[#151515] dark:text-white">
+              {resources.length} {resources.length === 1 ? 'item' : 'items'}
+            </span>
+          }
+        />
 
-            {/* Subject Grid */}
-            <div>
-                <div className="flex items-center gap-2 mb-6">
-                    <Sparkles size={18} className="text-[#1E1E1E]" />
-                    <h4 className="text-[#1E1E1E] font-extrabold text-lg">Subjects for Semester {selectedSemester}</h4>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                    {filteredSubjects.length > 0 ? filteredSubjects.map((subjectName, idx) => (
-                        <div key={idx} className="bg-white border border-[#DDE3EA] rounded-2xl p-6 hover:shadow-lg hover:border-[#1E1E1E] transition-all group flex flex-col">
-                            <div className="flex items-start justify-between mb-6">
-                                <div className="pr-4">
-                                    <h5 className="text-[#1E1E1E] font-extrabold text-lg leading-snug line-clamp-2">{subjectName}</h5>
-                                    <p className="text-[#B0B7BF] text-xs font-semibold mt-1 uppercase tracking-wider">{VTU_SCHEME_2025[parseInt(selectedSemester) as keyof typeof VTU_SCHEME_2025]?.cycle}</p>
-                                </div>
-                                <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 bg-[#F4F6F8] group-hover:bg-[#1E1E1E] transition-colors">
-                                    <BookOpen size={20} className="text-[#1E1E1E] group-hover:text-white transition-colors" />
-                                </div>
-                            </div>
-
-                            <div className="mt-auto">
-                                <button 
-                                    onClick={() => setSelectedSubject(subjectName)}
-                                    className="w-full flex items-center justify-between py-3 px-4 rounded-xl text-sm font-bold transition-all bg-[#F4F6F8] text-[#1E1E1E] group-hover:bg-[#D4E4C8]"
-                                >
-                                    Explore Modules <ArrowRight size={16} />
-                                </button>
-                            </div>
-                        </div>
-                    )) : (
-                        <div className="col-span-full py-12 text-center bg-white border border-[#DDE3EA] rounded-2xl">
-                            <p className="text-[#8A919B] font-semibold text-lg">No subjects found.</p>
-                        </div>
-                    )}
-                </div>
-            </div>
+        {/* Module & Category Switcher */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar border-b border-[#ECEDEF] dark:border-white/10">
+          {moduleTabs.map((tab) => {
+            const active = selectedModule === tab.key
+            return (
+              <button
+                key={String(tab.key)}
+                type="button"
+                onClick={() => setSelectedModule(tab.key)}
+                className={`whitespace-nowrap px-3.5 py-2 rounded-t-xl text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#2563EB] text-[#2563EB] bg-[#EFF6FF]/60 dark:bg-[#2563EB]/10'
+                    : 'border-transparent text-[#858585] hover:text-[#151515] dark:hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
         </div>
-    );
+
+        {actionError && (
+          <div
+            role="alert"
+            className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5"
+          >
+            {actionError}
+          </div>
+        )}
+
+        {/* Resource List */}
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-20 rounded-2xl bg-[#F5F5F6] dark:bg-[#1F2229] animate-pulse"
+              />
+            ))}
+          </div>
+        ) : resources.length === 0 ? (
+          <WorkspaceCard className="py-14 text-center space-y-2">
+            <div className="w-11 h-11 rounded-xl bg-[#F5F5F6] dark:bg-[#1F2229] flex items-center justify-center mx-auto text-[#858585]">
+              <FolderOpen size={20} aria-hidden="true" />
+            </div>
+            <h3 className="text-sm font-bold text-[#151515] dark:text-white">
+              No files uploaded for this module yet
+            </h3>
+            <p className="text-xs text-[#858585] max-w-sm mx-auto">
+              Switch between Module 1–5, Question Papers, or Syllabus above to check other sections.
+            </p>
+          </WorkspaceCard>
+        ) : (
+          <div className="space-y-3">
+            {resources.map((resource) => {
+              const score = (resource.upvotes || 0) - (resource.downvotes || 0)
+              return (
+                <WorkspaceCard
+                  key={resource.id}
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#2563EB]/40 transition-colors"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#F5F5F6] dark:bg-[#1F2229] flex items-center justify-center shrink-0">
+                      {getIconForType(resource.type)}
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-[#151515] dark:text-white truncate">
+                        {resource.title}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#858585] mt-0.5">
+                        <span className="px-2 py-0.5 rounded-md bg-[#F5F5F6] dark:bg-[#1F2229] font-medium text-[#151515] dark:text-white">
+                          {resource.type || 'NOTE'}
+                        </span>
+                        <span>{formatSize(resource.fileSize)}</span>
+                        {resource.uploadedBy && <span>By {resource.uploadedBy}</span>}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <div className="inline-flex items-center gap-1 bg-[#F5F5F6] dark:bg-[#1F2229] rounded-full px-2.5 py-1 border border-[#ECEDEF] dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => handleVote(resource.id, 'upvote')}
+                        aria-label="Upvote helpful resource"
+                        className="p-1 text-[#858585] hover:text-[#2563EB] transition-colors cursor-pointer"
+                      >
+                        <ThumbsUp size={13} />
+                      </button>
+                      <span className="text-xs font-semibold min-w-[18px] text-center text-[#151515] dark:text-white">
+                        {score}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleVote(resource.id, 'downvote')}
+                        aria-label="Downvote resource"
+                        className="p-1 text-[#858585] hover:text-red-500 transition-colors cursor-pointer"
+                      >
+                        <ThumbsDown size={13} />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviewUrl(getCorrectFileUrl(resource.fileUrl))
+                        setPreviewTitle(resource.title)
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] text-xs font-semibold text-[#151515] dark:text-white transition-colors cursor-pointer"
+                    >
+                      <Eye size={13} aria-hidden="true" />
+                      <span>Preview</span>
+                    </button>
+
+                    <a
+                      href={getCorrectFileUrl(resource.fileUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors"
+                    >
+                      <Download size={13} aria-hidden="true" />
+                      <span>Download</span>
+                    </a>
+                  </div>
+                </WorkspaceCard>
+              )
+            })}
+          </div>
+        )}
+
+        {/* PDF Preview Modal */}
+        {previewUrl && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-[#16181D] rounded-2xl border border-[#ECEDEF] dark:border-white/10 overflow-hidden shadow-2xl max-w-5xl w-full h-[85vh] flex flex-col">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-[#ECEDEF] dark:border-white/10">
+                <div className="min-w-0 pr-4">
+                  <h4 className="text-sm font-bold text-[#151515] dark:text-white truncate">
+                    {previewTitle}
+                  </h4>
+                  <p className="text-[11px] text-[#858585]">Document Preview</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewUrl(null)
+                    setPreviewTitle('')
+                  }}
+                  aria-label="Close preview"
+                  className="w-8 h-8 rounded-full bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] text-[#151515] dark:text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className="flex-1 bg-[#F1F2F4] dark:bg-[#0F1115] p-3 sm:p-4">
+                {previewUrl.toLowerCase().includes('.pdf') ? (
+                  <iframe
+                    src={`${previewUrl}#toolbar=0`}
+                    className="w-full h-full rounded-xl border border-[#ECEDEF] dark:border-white/10 bg-white"
+                    title={previewTitle}
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 bg-white dark:bg-[#16181D] rounded-xl">
+                    <FileText size={36} className="text-[#858585] mb-3" />
+                    <h5 className="font-bold text-sm text-[#151515] dark:text-white">
+                      Browser Preview Unavailable
+                    </h5>
+                    <p className="text-xs text-[#858585] max-w-sm mt-1.5">
+                      Download this file to view it locally.
+                    </p>
+                    <a
+                      href={previewUrl}
+                      download
+                      className="mt-5 px-5 py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors"
+                    >
+                      Download File
+                    </a>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // Main Resource Hub Directory
+  return (
+    <div className="space-y-6">
+      <WorkspaceHeader
+        title="Resource Hub"
+        description={`VTU ${selectedScheme} Scheme · ${selectedBranch} · Organized by semester and module`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Search */}
+            <div className="relative w-52 sm:w-60">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#858585]" />
+              <input
+                type="text"
+                placeholder="Filter subjects..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-9 pl-9 pr-3 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs text-[#151515] dark:text-white placeholder-[#858585] outline-none focus:border-[#2563EB]"
+              />
+            </div>
+
+            {/* Scheme Toggle Pill */}
+            <div className="inline-flex items-center bg-[#F5F5F6] dark:bg-[#1F2229] p-0.5 rounded-full border border-[#ECEDEF] dark:border-white/10">
+              {(['2025', '2022'] as const).map((scheme) => (
+                <button
+                  key={scheme}
+                  type="button"
+                  onClick={() => handleSchemeChange(scheme)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    selectedScheme === scheme
+                      ? 'bg-white dark:bg-[#16181D] text-[#151515] dark:text-white shadow-xs'
+                      : 'text-[#858585] hover:text-[#151515]'
+                  }`}
+                >
+                  {scheme}
+                </button>
+              ))}
+            </div>
+
+            {/* Branch Selector */}
+            <select
+              aria-label="Select branch"
+              value={selectedBranch}
+              onChange={(e) => handleBranchChange(e.target.value)}
+              className="h-9 px-3 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white outline-none focus:border-[#2563EB] cursor-pointer"
+            >
+              {BRANCH_OPTIONS.map((b) => (
+                <option key={b.code} value={b.code}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        }
+      />
+
+      {/* Semester Pill Strip */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => {
+          const active = selectedSemester === String(sem)
+          return (
+            <button
+              key={sem}
+              type="button"
+              onClick={() => setSelectedSemester(String(sem))}
+              className={`whitespace-nowrap px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#2563EB] text-white'
+                  : 'bg-[#F5F5F6] dark:bg-[#1F2229] text-[#858585] hover:text-[#151515] dark:hover:text-white'
+              }`}
+            >
+              Sem {sem}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Subject Grid */}
+      {subjectsWithMeta.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {subjectsWithMeta.map((sub) => (
+            <button
+              key={sub.name}
+              type="button"
+              onClick={() => {
+                setSelectedSubject(sub.name)
+                setSelectedModule(1)
+              }}
+              className="text-left bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 hover:border-[#2563EB] rounded-2xl p-5 flex flex-col justify-between gap-5 transition-all group cursor-pointer"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <span className="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] text-[#858585]">
+                    {sub.category}
+                  </span>
+                  <h3 className="text-sm font-bold text-[#151515] dark:text-white leading-snug pt-1">
+                    {sub.name}
+                  </h3>
+                </div>
+                <div className="w-9 h-9 rounded-xl bg-[#F5F5F6] dark:bg-[#1F2229] group-hover:bg-[#EFF6FF] flex items-center justify-center shrink-0 transition-colors">
+                  <BookOpen
+                    size={16}
+                    className="text-[#151515] dark:text-white group-hover:text-[#2563EB] transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-[#ECEDEF] dark:border-white/10 text-xs text-[#858585]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Layers size={13} aria-hidden="true" />
+                  5 Modules · PYQs
+                </span>
+                <span className="font-semibold text-[#2563EB]">Open</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <WorkspaceCard className="py-12 text-center space-y-1.5">
+          <p className="text-sm font-semibold text-[#151515] dark:text-white">
+            No matching subjects
+          </p>
+          <p className="text-xs text-[#858585]">
+            Clear your search filter or switch semester above.
+          </p>
+        </WorkspaceCard>
+      )}
+    </div>
+  )
 }

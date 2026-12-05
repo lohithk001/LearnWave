@@ -61,7 +61,7 @@ export function PublicResourceDownloader({ resourceId, fileName, title }: Downlo
         <button
           onClick={() => handleAction(true)}
           disabled={downloading}
-          className="px-3.5 py-2 bg-white border border-[#DDE3EA] hover:border-[#1E1E1E] text-[#1E1E1E] hover:bg-[#F4F6F8] rounded-xl flex items-center justify-center gap-1.5 font-bold text-xs transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+          className="px-3.5 py-2 bg-white border border-[#ECEDEF] hover:border-[#151515] text-[#151515] hover:bg-[#F5F5F6] rounded-xl flex items-center justify-center gap-1.5 font-bold text-xs transition-all shadow-sm disabled:opacity-50 cursor-pointer"
         >
           <Eye size={14} className="stroke-[2.5]" />
           <span>Preview</span>
@@ -86,7 +86,7 @@ export function PublicResourceDownloader({ resourceId, fileName, title }: Downlo
           <div className="bg-[#FDFBF9] border border-[#dfd3c3] rounded-[2rem] w-full max-w-md p-8 relative shadow-2xl animate-in fade-in zoom-in duration-200 text-center font-sans">
             <button
               onClick={() => setShowPaywall(false)}
-              className="absolute right-5 top-5 p-1.5 bg-[#F4F6F8] hover:bg-red-50 text-[#8A919B] hover:text-red-500 rounded-full transition-all border border-[#DDE3EA]"
+              className="absolute right-5 top-5 p-1.5 bg-[#F5F5F6] hover:bg-red-50 text-[#858585] hover:text-red-500 rounded-full transition-all border border-[#ECEDEF]"
             >
               <X size={16} />
             </button>
@@ -95,8 +95,8 @@ export function PublicResourceDownloader({ resourceId, fileName, title }: Downlo
               <BookOpen size={32} />
             </div>
 
-            <h3 className="text-2xl font-black text-[#1E1E1E] tracking-tight mb-2">Limit Reached!</h3>
-            <p className="text-sm text-[#8A919B] leading-relaxed mb-6">
+            <h3 className="text-2xl font-black text-[#151515] tracking-tight mb-2">Limit Reached!</h3>
+            <p className="text-sm text-[#858585] leading-relaxed mb-6">
               You've downloaded 20 resources this hour. Sign up for a free account to unlock unlimited access and start learning smarter.
             </p>
 
@@ -110,7 +110,7 @@ export function PublicResourceDownloader({ resourceId, fileName, title }: Downlo
               </Link>
               <button
                 onClick={() => setShowPaywall(false)}
-                className="w-full py-3 bg-white border border-[#DDE3EA] hover:border-[#1E1E1E] text-[#8A919B] hover:text-[#1E1E1E] rounded-xl font-bold text-sm transition-all cursor-pointer"
+                className="w-full py-3 bg-white border border-[#ECEDEF] hover:border-[#151515] text-[#858585] hover:text-[#151515] rounded-xl font-bold text-sm transition-all cursor-pointer"
               >
                 Maybe Later
               </button>

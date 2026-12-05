@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
         }
 
         const body = await request.json()
-        const { mentorId, scheduledAt, durationMinutes = 60 } = body
+        const { mentorId, scheduledAt, durationMinutes = 60, mentorSessionId } = body
 
         if (!mentorId || !scheduledAt) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -31,11 +31,18 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Mentor not found' }, { status: 404 })
         }
 
-        // 2. Find or create a default mentor_session for this mentor
-        // We need this because the bookings table requires a mentor_session_id
-        let session = await db.mentor_sessions.findFirst({
-            where: { mentor_id: mentorId, is_active: true }
-        })
+        // 2. Find selected track or default mentor_session for this mentor
+        let session = mentorSessionId
+            ? await db.mentor_sessions.findFirst({
+                  where: { id: mentorSessionId, mentor_id: mentorId, is_active: true }
+              })
+            : null
+
+        if (!session) {
+            session = await db.mentor_sessions.findFirst({
+                where: { mentor_id: mentorId, is_active: true }
+            })
+        }
 
         if (!session) {
             session = await db.mentor_sessions.create({
@@ -60,8 +67,8 @@ export async function POST(request: NextRequest) {
                 mentor_id: mentorId,
                 mentor_session_id: session.id,
                 scheduled_at: new Date(scheduledAt),
-                duration_minutes: durationMinutes,
-                price: mentor.hourly_rate,
+                duration_minutes: session.duration_minutes || durationMinutes,
+                price: session.price || mentor.hourly_rate,
                 status: 'PENDING',
                 updated_at: new Date()
             }

@@ -14,8 +14,8 @@ interface UIContextType {
 const UIContext = createContext<UIContextType | undefined>(undefined);
 
 export function UIProvider({ children }: { children: React.ReactNode }) {
-  const [navType, setNavTypeState] = useState<NavType>('bottom');
-  const [isSideExpanded, setIsSideExpanded] = useState(true);
+  const [navType, setNavTypeState] = useState<NavType>('side');
+  const [isSideExpanded, setIsSideExpanded] = useState(false);
 
   useEffect(() => {
     const savedNavType = localStorage.getItem('learnwave-nav-type') as NavType;

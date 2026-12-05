@@ -1,25 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/backend/lib/db'
-import { getTokenFromRequest, verifyToken } from '@/backend/lib/auth'
+import { requireAdminSession } from '@/backend/lib/auth'
 
 export async function GET(request: NextRequest) {
   try {
-    // Verify admin authentication
-    const token = getTokenFromRequest(request)
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'ADMIN') {
-      return NextResponse.json(
-        { error: 'Forbidden - Admin access required' },
-        { status: 403 }
-      )
-    }
+    const authResult = await requireAdminSession(request)
+    if (authResult.error) return authResult.error
 
     // Get platform settings
     let settings = await db.platform_settings.findUnique({
@@ -73,22 +59,8 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    // Verify admin authentication
-    const token = getTokenFromRequest(request)
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'ADMIN') {
-      return NextResponse.json(
-        { error: 'Forbidden - Admin access required' },
-        { status: 403 }
-      )
-    }
+    const authResult = await requireAdminSession(request)
+    if (authResult.error) return authResult.error
 
     const body = await request.json()
     const { category, settings } = body

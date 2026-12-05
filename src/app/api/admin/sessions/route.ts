@@ -1,29 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/backend/lib/db'
-import { getTokenFromRequest, verifyToken } from '@/backend/lib/auth'
+import { requireAdminSession } from '@/backend/lib/auth'
 
 export async function GET(request: NextRequest) {
     try {
-        const token = getTokenFromRequest(request)
-        if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-        const decoded = await verifyToken(token)
-        if (!decoded || decoded.role !== 'ADMIN') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-        }
+        const authResult = await requireAdminSession(request)
+        if (authResult.error) return authResult.error
 
         const bookings = await db.bookings.findMany({
             include: {
                 users: { // Student
                     include: {
-                        user_profiles: true
+                        user_profiles: true,
+                        user_cosmetics: {
+                            where: { equipped: true, cosmetics: { type: 'FRAME' as const } },
+                            include: { cosmetics: { select: { key: true } } },
+                        },
                     }
                 },
                 mentors: {
                     include: {
                         users: {
                             include: {
-                                user_profiles: true
+                                user_profiles: true,
+                                user_cosmetics: {
+                                    where: { equipped: true, cosmetics: { type: 'FRAME' as const } },
+                                    include: { cosmetics: { select: { key: true } } },
+                                },
                             }
                         }
                     }
@@ -38,7 +41,11 @@ export async function GET(request: NextRequest) {
         const sessions = bookings.map(b => ({
             id: b.id,
             studentName: b.users.user_profiles ? `${b.users.user_profiles.first_name} ${b.users.user_profiles.last_name}` : b.users.email,
+            studentAvatar: b.users.user_profiles?.avatar_url || null,
+            studentFrame: b.users.user_cosmetics?.[0]?.cosmetics?.key || null,
             mentorName: b.mentors.users.user_profiles ? `${b.mentors.users.user_profiles.first_name} ${b.mentors.users.user_profiles.last_name}` : b.mentors.users.email,
+            mentorAvatar: b.mentors.users.user_profiles?.avatar_url || null,
+            mentorFrame: b.mentors.users.user_cosmetics?.[0]?.cosmetics?.key || null,
             topic: b.mentor_sessions.title,
             scheduledAt: b.scheduled_at,
             status: b.status,
@@ -56,13 +63,8 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
     try {
-        const token = getTokenFromRequest(request)
-        if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-        const decoded = await verifyToken(token)
-        if (!decoded || decoded.role !== 'ADMIN') {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-        }
+        const authResult = await requireAdminSession(request)
+        if (authResult.error) return authResult.error
 
         const body = await request.json()
         const { sessionId, meetingLink, status } = body

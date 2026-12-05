@@ -37,11 +37,15 @@ export async function POST(request: NextRequest) {
       where: { email },
       include: {
         mentors: true,
-        user_profiles: true
+        user_profiles: true,
+        user_cosmetics: {
+          where: { equipped: true, cosmetics: { type: 'FRAME' as const } },
+          include: { cosmetics: { select: { key: true } } },
+        },
       }
     })
 
-    if (!user) {
+    if (!user || !user.password_hash) {
       return NextResponse.json(
         { error: 'Invalid credentials' },
         { status: 401 }
@@ -116,7 +120,9 @@ export async function POST(request: NextRequest) {
       semester: user.user_profiles?.semester,
       university: user.user_profiles?.university,
       college: user.user_profiles?.college,
-      avatarUrl: avatarUrl
+      avatarUrl: avatarUrl,
+      equippedTitle: user.user_profiles?.equipped_title || 'Newcomer',
+      equippedFrame: (user as any).user_cosmetics?.[0]?.cosmetics?.key || null,
     }
 
     // Gamification hooks

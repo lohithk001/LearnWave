@@ -1,192 +1,590 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/frontend/components/ui/card'
-import { Button } from '@/frontend/components/ui/button'
-import { Badge } from '@/frontend/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/frontend/components/ui/avatar'
-import { Tabs, TabsList, TabsTrigger } from '@/frontend/components/ui/tabs'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  Trophy,
+  Flame,
+  Search,
+  RefreshCw,
+  Award,
+  TrendingUp,
+  Users,
+  ArrowUpRight,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
+import { WorkspaceHeader } from '@/frontend/components/layout/WorkspacePrimitives'
 import { useAuth } from '@/frontend/contexts/AuthContext'
-import { Trophy, Medal, Crown, TrendingUp, Users, MapPin } from 'lucide-react'
+import { MentorAvatar } from '@/frontend/students/components/mentors/MentorAvatar'
+
+interface LeaderboardRow {
+  rank: number
+  userId: string
+  name: string
+  xp: number
+  totalXpEarned: number
+  level: number
+  streak: number
+  bestStreak: number
+  branch: string | null
+  semester: number | null
+  college: string | null
+  equippedTitle: string | null
+  equippedFrame?: string | null
+  avatar: string | null
+  isMe: boolean
+}
+
+interface MyStanding extends LeaderboardRow {
+  nextLevelXp: number
+  levelProgress: number
+  xpToNextRank: number | null
+}
+
+type LeaderboardScope = 'global' | 'monthly' | 'branch'
+
+const DEFAULT_BRANCHES = ['CSE', 'ISE', 'AIML', 'ECE', 'ME', 'CE']
 
 export default function LeaderboardPage() {
-  const { user } = useAuth()
-  const [leaderboard, setLeaderboard] = useState<any[]>([])
+  const { user, token } = useAuth()
+  const router = useRouter()
+
+  const [scope, setScope] = useState<LeaderboardScope>('global')
+  const [branchFilter, setBranchFilter] = useState<string>('ALL')
+  const [semesterFilter, setSemesterFilter] = useState<string>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const [rows, setRows] = useState<LeaderboardRow[]>([])
+  const [myStanding, setMyStanding] = useState<MyStanding | null>(null)
+  const [availableBranches, setAvailableBranches] = useState<string[]>(DEFAULT_BRANCHES)
+  const [totalScholars, setTotalScholars] = useState(0)
+  const [sourceMode, setSourceMode] = useState<'snapshot' | 'live'>('live')
   const [loading, setLoading] = useState(true)
-  const [type, setType] = useState('global')
-  const [selectedSemester, setSelectedSemester] = useState<string>('all')
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    fetchLeaderboard()
-  }, [type, selectedSemester, user])
+    if (user?.branch && branchFilter === 'ALL') {
+      // Keep ALL unless user switches to By Branch tab, where we can prefill gently if empty
+    }
+  }, [user?.branch, branchFilter])
 
-  const fetchLeaderboard = async () => {
-    setLoading(true)
-    try {
-      let url = `/api/gamification/leaderboard?type=${type}`
-      if (type === 'branch' && user?.branch) {
-        url += `&branch=${encodeURIComponent(user.branch)}`
+  const fetchLeaderboard = useCallback(
+    async (isManualRefresh = false) => {
+      if (isManualRefresh) setRefreshing(true)
+      else setLoading(true)
+      setError('')
+
+      try {
+        const params = new URLSearchParams({ type: scope })
+        if (scope === 'branch' && branchFilter !== 'ALL') {
+          params.set('branch', branchFilter)
+        }
+        if (semesterFilter !== 'all') {
+          params.set('semester', semesterFilter)
+        }
+
+        const headers: Record<string, string> = {}
+        if (token) headers.Authorization = `Bearer ${token}`
+
+        const res = await fetch(`/api/gamification/leaderboard?${params.toString()}`, {
+          headers,
+          credentials: 'include',
+        })
+
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          throw new Error(data?.error || 'Could not load rankings.')
+        }
+
+        setRows(Array.isArray(data.leaderboard) ? data.leaderboard : [])
+        setMyStanding(data.myStanding || null)
+        setTotalScholars(Number(data.totalScholars || 0))
+        setSourceMode(data.source === 'snapshot' ? 'snapshot' : 'live')
+        if (Array.isArray(data.availableBranches) && data.availableBranches.length > 0) {
+          const merged = Array.from(new Set([...DEFAULT_BRANCHES, ...data.availableBranches]))
+          setAvailableBranches(merged)
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to fetch leaderboard right now.')
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
       }
-      if (selectedSemester !== 'all') {
-        url += `&semester=${selectedSemester}`
-      }
-      const response = await fetch(url)
-      if (response.ok) {
-        const data = await response.json()
-        setLeaderboard(data.leaderboard)
-      }
-    } catch (error) {
-      console.error('Failed to fetch leaderboard:', error)
-    } finally {
-      setLoading(false)
+    },
+    [scope, branchFilter, semesterFilter, token]
+  )
+
+  useEffect(() => {
+    fetchLeaderboard(false)
+  }, [fetchLeaderboard])
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter((entry) => {
+      const hay = [entry.name, entry.branch, entry.college, entry.equippedTitle]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      return hay.includes(q)
+    })
+  }, [rows, searchQuery])
+
+  const topThree = !searchQuery.trim() && filteredRows.length >= 3 ? filteredRows.slice(0, 3) : []
+  const orderedSpotlight =
+    topThree.length === 3 ? [topThree[1], topThree[0], topThree[2]] : []
+
+  const handleScopeChange = (nextScope: LeaderboardScope) => {
+    setScope(nextScope)
+    if (nextScope === 'branch' && branchFilter === 'ALL' && user?.branch) {
+      setBranchFilter(user.branch)
     }
   }
 
-  const getRankIcon = (rank: number) => {
-    switch (rank) {
-      case 1: return <Crown className="w-8 h-8 text-yellow-400" />
-      case 2: return <Medal className="w-8 h-8 text-slate-300" />
-      case 3: return <Medal className="w-8 h-8 text-amber-600" />
-      default: return <span className="text-xl font-bold text-slate-500 w-8 text-center">{rank}</span>
-    }
+  const resetFilters = () => {
+    setScope('global')
+    setBranchFilter('ALL')
+    setSemesterFilter('all')
+    setSearchQuery('')
   }
+
+  const hasActiveFilters =
+    scope !== 'global' || branchFilter !== 'ALL' || semesterFilter !== 'all' || searchQuery.trim() !== ''
 
   return (
     <DashboardLayout userRole="STUDENT">
-      <div className="p-6 max-w-5xl mx-auto space-y-8">
-        <div className="text-center space-y-2">
-          <h1 className="text-4xl font-extrabold text-white tracking-tight">Hall of Fame</h1>
-          <p className="text-cyan-200">The top scholars of LearnWave community</p>
-        </div>
+      <div className="space-y-6 pb-8">
+        <WorkspaceHeader
+          title="Leaderboard"
+          description="Scholar rankings across earned XP, level progress, and daily study streaks"
+          actions={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fetchLeaderboard(true)}
+                disabled={refreshing}
+                aria-label="Refresh leaderboard"
+                className="h-9 px-3 rounded-full bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push('/student/rewards')}
+                className="h-9 px-3.5 rounded-full bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Award size={13} />
+                <span>Reward Path</span>
+                <ArrowUpRight size={12} />
+              </button>
+            </div>
+          }
+        />
 
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
-          <Tabs value={type} onValueChange={setType} className="w-full max-w-md">
-            <TabsList className="grid grid-cols-3 bg-slate-900/50 border border-white/10">
-              <TabsTrigger value="global" className="data-[state=active]:bg-cyan-500">Global</TabsTrigger>
-              <TabsTrigger value="monthly" className="data-[state=active]:bg-cyan-500">Monthly</TabsTrigger>
-              <TabsTrigger value="branch" className="data-[state=active]:bg-cyan-500">Branch</TabsTrigger>
-            </TabsList>
-          </Tabs>
+        {/* Signed-In User Standing Card */}
+        {myStanding && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+          >
+            <div className="rounded-2xl bg-[#FAFAFB] dark:bg-[#1F2229]/70 border border-[#ECEDEF] dark:border-white/10 p-4 space-y-1">
+              <div className="text-[11px] font-semibold text-[#858585] flex items-center justify-between">
+                <span>Your Standing</span>
+                <Trophy size={13} className="text-[#2563EB]" />
+              </div>
+              <div className="text-xl font-extrabold text-[#151515] dark:text-white tabular-nums">
+                {myStanding.rank > 0 ? `#${myStanding.rank}` : 'Unranked'}
+              </div>
+              <p className="text-[11px] text-[#858585] truncate">
+                {myStanding.rank === 1
+                  ? 'Leading the active cohort'
+                  : myStanding.xpToNextRank !== null && myStanding.xpToNextRank > 0
+                  ? `${myStanding.xpToNextRank.toLocaleString()} XP to next rank`
+                  : `Among ${totalScholars} scholars`}
+              </p>
+            </div>
 
-          <div className="flex items-center gap-2 bg-slate-900/50 border border-white/10 px-3 py-1.5 rounded-xl">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Semester:</span>
+            <div className="rounded-2xl bg-[#FAFAFB] dark:bg-[#1F2229]/70 border border-[#ECEDEF] dark:border-white/10 p-4 space-y-1.5">
+              <div className="text-[11px] font-semibold text-[#858585] flex items-center justify-between">
+                <span>Total Experience</span>
+                <Sparkles size={13} className="text-[#2563EB]" />
+              </div>
+              <div className="text-xl font-extrabold text-[#151515] dark:text-white tabular-nums">
+                {myStanding.xp.toLocaleString()} XP
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-[#ECEDEF] dark:bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#2563EB] transition-all duration-500"
+                  style={{ width: `${myStanding.levelProgress}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#FAFAFB] dark:bg-[#1F2229]/70 border border-[#ECEDEF] dark:border-white/10 p-4 space-y-1">
+              <div className="text-[11px] font-semibold text-[#858585] flex items-center justify-between">
+                <span>Scholar Level</span>
+                <TrendingUp size={13} className="text-[#2563EB]" />
+              </div>
+              <div className="text-xl font-extrabold text-[#151515] dark:text-white tabular-nums">
+                Level {myStanding.level}
+              </div>
+              <p className="text-[11px] text-[#858585] truncate">
+                {myStanding.equippedTitle || myStanding.branch || 'Active Learner'}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-[#FAFAFB] dark:bg-[#1F2229]/70 border border-[#ECEDEF] dark:border-white/10 p-4 space-y-1">
+              <div className="text-[11px] font-semibold text-[#858585] flex items-center justify-between">
+                <span>Study Streak</span>
+                <Flame size={13} className="text-[#F97316]" />
+              </div>
+              <div className="text-xl font-extrabold text-[#151515] dark:text-white tabular-nums">
+                {myStanding.streak} {myStanding.streak === 1 ? 'day' : 'days'}
+              </div>
+              <p className="text-[11px] text-[#858585] tabular-nums">
+                Best streak: {myStanding.bestStreak} {myStanding.bestStreak === 1 ? 'day' : 'days'}
+              </p>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Controls Bar: Scope Switcher + Branch + Semester + Search */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Animated Segmented Scope Switcher */}
+            <div className="relative inline-flex p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10">
+              {([
+                { id: 'global', label: 'All Time' },
+                { id: 'monthly', label: 'This Month' },
+                { id: 'branch', label: 'By Branch' },
+              ] as const).map((tab) => {
+                const active = scope === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleScopeChange(tab.id)}
+                    className={`relative z-10 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                      active ? 'text-[#151515] dark:text-white' : 'text-[#858585] hover:text-[#151515]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="lb-scope-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-white dark:bg-[#16181D] shadow-xs -z-10"
+                      />
+                    )}
+                    {tab.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            {scope === 'branch' && (
+              <select
+                aria-label="Filter by branch"
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                className="h-9 px-3 rounded-full bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white outline-none focus:border-[#2563EB] cursor-pointer"
+              >
+                <option value="ALL">All Branches</option>
+                {availableBranches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <select
-              value={selectedSemester}
-              onChange={(e) => setSelectedSemester(e.target.value)}
-              className="bg-transparent text-white text-sm font-bold focus:outline-none cursor-pointer"
+              aria-label="Filter by semester"
+              value={semesterFilter}
+              onChange={(e) => setSemesterFilter(e.target.value)}
+              className="h-9 px-3 rounded-full bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white outline-none focus:border-[#2563EB] cursor-pointer"
             >
-              <option value="all" className="bg-[#13131a]">All Semesters</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-                <option key={sem} value={sem.toString()} className="bg-[#13131a]">
-                  Semester {sem}
+              <option value="all">All Semesters</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
+                <option key={s} value={String(s)}>
+                  Semester {s}
                 </option>
               ))}
             </select>
           </div>
+
+          <div className="relative w-full lg:w-72">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#858585]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Find scholar by name or branch..."
+              className="w-full h-9 pl-9 pr-3.5 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs text-[#151515] dark:text-white placeholder-[#858585] outline-none focus:border-[#2563EB] focus:bg-white dark:focus:bg-[#16181D] transition-colors"
+            />
+          </div>
         </div>
 
-        {/* Top 3 Podium */}
-        {!loading && leaderboard.length >= 3 && type === 'global' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end pb-8">
-            {/* 2nd Place */}
-            <div className="order-2 md:order-1">
-              <div className="bg-slate-900/40 border border-white/10 rounded-3xl p-6 text-center space-y-4 pt-12 relative overflow-hidden">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-2 bg-slate-300" />
-                <Avatar className="w-20 h-20 mx-auto border-4 border-slate-300 shadow-xl shadow-slate-300/10">
-                  <AvatarImage src={leaderboard[1].avatar} />
-                  <AvatarFallback>{leaderboard[1].name[0]}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="font-bold text-white text-lg">{leaderboard[1].name}</div>
-                  <div className="text-cyan-400 font-medium">{leaderboard[1].xp} XP</div>
-                </div>
-                <div className="flex justify-center">{getRankIcon(2)}</div>
-              </div>
+        {/* Main Content Switch with Clean Motion */}
+        {loading ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-44 rounded-2xl bg-[#F5F5F6] dark:bg-[#1F2229] animate-pulse" />
+              ))}
             </div>
-
-            {/* 1st Place */}
-            <div className="order-1 md:order-2 scale-110">
-              <div className="bg-gradient-to-b from-blue-900/60 to-slate-900/60 border-2 border-yellow-500/50 rounded-3xl p-8 text-center space-y-4 pt-16 relative overflow-hidden shadow-2xl shadow-yellow-500/10">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-3 bg-yellow-500" />
-                <div className="absolute top-4 right-4 animate-pulse">
-                  <Crown className="text-yellow-400 w-6 h-6" />
-                </div>
-                <Avatar className="w-28 h-28 mx-auto border-4 border-yellow-500 shadow-2xl shadow-yellow-500/20">
-                  <AvatarImage src={leaderboard[0].avatar} />
-                  <AvatarFallback>{leaderboard[0].name[0]}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="font-black text-white text-2xl">{leaderboard[0].name}</div>
-                  <div className="text-yellow-400 font-bold text-lg">{leaderboard[0].xp} XP</div>
-                </div>
-                <Badge className="bg-yellow-500 text-white border-none px-4 py-1">ULTIMATE SCHOLAR</Badge>
-                <div className="flex justify-center">{getRankIcon(1)}</div>
-              </div>
-            </div>
-
-            {/* 3rd Place */}
-            <div className="order-3">
-              <div className="bg-slate-900/40 border border-white/10 rounded-3xl p-6 text-center space-y-4 pt-12 relative overflow-hidden">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-2 bg-amber-600" />
-                <Avatar className="w-20 h-20 mx-auto border-4 border-amber-600 shadow-xl shadow-amber-600/10">
-                  <AvatarImage src={leaderboard[2].avatar} />
-                  <AvatarFallback>{leaderboard[2].name[0]}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="font-bold text-white text-lg">{leaderboard[2].name}</div>
-                  <div className="text-cyan-400 font-medium">{leaderboard[2].xp} XP</div>
-                </div>
-                <div className="flex justify-center">{getRankIcon(3)}</div>
-              </div>
-            </div>
+            <div className="h-72 rounded-2xl bg-[#F5F5F6] dark:bg-[#1F2229] animate-pulse" />
           </div>
-        )}
+        ) : error ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50/70 dark:bg-red-950/20 p-6 text-center space-y-3">
+            <p className="text-sm font-semibold text-red-700 dark:text-red-300">{error}</p>
+            <button
+              type="button"
+              onClick={() => fetchLeaderboard(false)}
+              className="px-4 py-2 rounded-xl bg-white border border-red-200 text-xs font-semibold text-red-700 cursor-pointer"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${scope}-${branchFilter}-${semesterFilter}`}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-6"
+            >
+              {/* Top 3 Editorial Spotlight Cards */}
+              {orderedSpotlight.length === 3 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                  {orderedSpotlight.map((leader) => {
+                    const isFirst = leader.rank === 1
+                    const orderClass =
+                      leader.rank === 1
+                        ? 'order-1 md:order-2'
+                        : leader.rank === 2
+                        ? 'order-2 md:order-1'
+                        : 'order-3'
 
-        {/* List of Other Ranks */}
-        <Card className="bg-slate-900/50 border-white/10 overflow-hidden">
-          <CardHeader className="border-b border-white/5 bg-white/5">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-white text-lg flex items-center">
-                <TrendingUp className="w-5 h-5 mr-2 text-cyan-400" />
-                Rankings
-              </CardTitle>
-              <div className="text-sm text-slate-400 flex items-center gap-4">
-                <span className="flex items-center"><Users className="w-4 h-4 mr-1" /> {leaderboard.length} Scholars</span>
-                {type === 'branch' && <span className="flex items-center"><MapPin className="w-4 h-4 mr-1" /> {user?.branch || 'General'}</span>}
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {loading ? (
-              <div className="p-12 text-center text-slate-400 animate-pulse">Updating rankings...</div>
-            ) : leaderboard.length > 0 ? (
-              <div className="divide-y divide-white/5">
-                {leaderboard.map((entry, index) => (
-                  <div key={entry.userId} className={`flex items-center gap-4 p-4 hover:bg-white/5 transition-colors ${index < 3 && type === 'global' ? 'hidden md:flex' : ''}`}>
-                    <div className="w-12 flex justify-center">
-                      {getRankIcon(entry.rank)}
-                    </div>
-                    <Avatar className="w-10 h-10 border border-white/10">
-                      <AvatarImage src={entry.avatar} />
-                      <AvatarFallback>{entry.name[0]}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1">
-                      <div className="font-bold text-white">{entry.name}</div>
-                      <div className="text-xs text-slate-400 uppercase tracking-wider">{entry.branch || 'General'} Scholar</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold text-cyan-400">{entry.xp} XP</div>
-                      <div className="text-[10px] text-slate-500 font-bold uppercase">LEVEL {entry.level || 1}</div>
-                    </div>
+                    return (
+                      <div
+                        key={leader.userId}
+                        className={`${orderClass} rounded-2xl border transition-all p-5 flex flex-col justify-between gap-4 ${
+                          isFirst
+                            ? 'bg-white dark:bg-[#16181D] border-[#2563EB]/45 shadow-[0_10px_28px_rgba(37,99,235,0.08)] md:pb-6'
+                            : 'bg-[#FAFAFB] dark:bg-[#1F2229]/70 border-[#ECEDEF] dark:border-white/10'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                              isFirst
+                                ? 'bg-[#2563EB] text-white'
+                                : leader.rank === 2
+                                ? 'bg-[#151515] dark:bg-white text-white dark:text-[#151515]'
+                                : 'bg-[#F5F5F6] dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-[#151515] dark:text-white'
+                            }`}
+                          >
+                            #{leader.rank}
+                            {isFirst && ' Leader'}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#858585] tabular-nums">
+                            <Flame size={12} className="text-[#F97316]" />
+                            {leader.streak}d
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <MentorAvatar
+                            name={leader.name}
+                            avatar={leader.avatar}
+                            frameKey={leader.equippedFrame}
+                            sizeClass={isFirst ? 'w-14 h-14 rounded-2xl' : 'w-12 h-12 rounded-2xl'}
+                            textClass="text-base"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <h3 className="text-sm font-bold text-[#151515] dark:text-white truncate">
+                                {leader.name}
+                              </h3>
+                              {leader.isMe && (
+                                <span className="px-1.5 py-0.5 rounded-md bg-[#EFF6FF] text-[#2563EB] text-[10px] font-bold">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-[#858585] truncate">
+                              {[leader.branch || 'Engineering', leader.semester ? `Sem ${leader.semester}` : null]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-baseline justify-between pt-3 border-t border-[#ECEDEF] dark:border-white/10">
+                          <div>
+                            <span className="text-lg font-extrabold text-[#151515] dark:text-white tabular-nums">
+                              {leader.xp.toLocaleString()}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#858585] ml-1">XP</span>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#F5F5F6] dark:bg-[#16181D] text-[11px] font-semibold text-[#858585] tabular-nums">
+                            Lvl {leader.level}
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {/* Standings Table */}
+              <div className="rounded-2xl border border-[#ECEDEF] dark:border-white/10 bg-white dark:bg-[#16181D] overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Trophy size={15} className="text-[#2563EB]" />
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-[#151515] dark:text-white">
+                      {scope === 'monthly'
+                        ? sourceMode === 'snapshot'
+                          ? 'Monthly Cohort Snapshot'
+                          : 'Active Monthly Standings'
+                        : scope === 'branch'
+                        ? `${branchFilter === 'ALL' ? 'All Branches' : branchFilter} Standings`
+                        : 'Global Standings'}
+                    </h2>
                   </div>
-                ))}
+                  <div className="flex items-center gap-3 text-xs text-[#858585]">
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Users size={13} />
+                      {filteredRows.length} {filteredRows.length === 1 ? 'scholar' : 'scholars'}
+                    </span>
+                  </div>
+                </div>
+
+                {filteredRows.length === 0 ? (
+                  <div className="py-14 px-6 text-center space-y-3">
+                    <p className="text-sm font-bold text-[#151515] dark:text-white">
+                      No scholars match these filters yet
+                    </p>
+                    <p className="text-xs text-[#858585] max-w-xs mx-auto">
+                      Clear your branch, semester, or search query to inspect overall campus standings.
+                    </p>
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] text-xs font-semibold text-[#151515] dark:text-white cursor-pointer"
+                      >
+                        <RotateCcw size={13} />
+                        <span>Reset Filters</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#ECEDEF] dark:border-white/10 text-[11px] font-semibold uppercase tracking-wider text-[#858585]">
+                          <th className="py-3 pl-5 pr-3 w-16">Rank</th>
+                          <th className="py-3 px-3">Scholar</th>
+                          <th className="py-3 px-3 hidden sm:table-cell">Cohort</th>
+                          <th className="py-3 px-3 hidden md:table-cell text-right">Streak</th>
+                          <th className="py-3 px-3 text-right">Level</th>
+                          <th className="py-3 pl-3 pr-5 text-right">XP</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#ECEDEF] dark:divide-white/10 text-sm">
+                        {filteredRows.map((entry) => (
+                          <tr
+                            key={entry.userId}
+                            className={`transition-colors ${
+                              entry.isMe
+                                ? 'bg-[#EFF6FF]/65 dark:bg-[#2563EB]/10'
+                                : 'hover:bg-[#FAFAFB] dark:hover:bg-[#1F2229]/50'
+                            }`}
+                          >
+                            <td className="py-3.5 pl-5 pr-3 tabular-nums">
+                              <span
+                                className={`inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-bold ${
+                                  entry.rank === 1
+                                    ? 'bg-[#2563EB] text-white'
+                                    : entry.rank <= 3
+                                    ? 'bg-[#151515] dark:bg-white text-white dark:text-[#151515]'
+                                    : 'text-[#858585]'
+                                }`}
+                              >
+                                {entry.rank}
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <MentorAvatar
+                                  name={entry.name}
+                                  avatar={entry.avatar}
+                                  frameKey={entry.equippedFrame}
+                                  sizeClass="w-9 h-9 rounded-xl"
+                                  textClass="text-xs"
+                                  compact
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-xs sm:text-sm font-bold text-[#151515] dark:text-white truncate">
+                                      {entry.name}
+                                    </span>
+                                    {entry.isMe && (
+                                      <span className="px-1.5 py-0.5 rounded-md bg-[#2563EB] text-white text-[10px] font-bold">
+                                        You
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-[#858585] truncate">
+                                    {entry.equippedTitle || entry.college || 'LearnWave Scholar'}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-3 hidden sm:table-cell text-xs text-[#858585]">
+                              {[entry.branch || 'General', entry.semester ? `Sem ${entry.semester}` : null]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </td>
+
+                            <td className="py-3.5 px-3 hidden md:table-cell text-right tabular-nums">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#151515] dark:text-slate-200">
+                                <Flame size={12} className="text-[#F97316]" />
+                                {entry.streak}d
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-3 text-right tabular-nums">
+                              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] text-[11px] font-semibold text-[#151515] dark:text-slate-200">
+                                Lvl {entry.level}
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 pl-3 pr-5 text-right font-bold text-xs sm:text-sm text-[#151515] dark:text-white tabular-nums">
+                              {entry.xp.toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="p-12 text-center text-slate-500">No entries yet for this category.</div>
-            )}
-          </CardContent>
-        </Card>
+            </motion.div>
+          </AnimatePresence>
+        )}
       </div>
     </DashboardLayout>
   )

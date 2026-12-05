@@ -22,7 +22,7 @@ const MentorSettings = dynamic(() => import('@/frontend/mentors/components/Mento
 
 export default function MentorHome() {
   const router = useRouter()
-  const { user, isAuthenticated, logout } = useAuth()
+  const { user, loading, isAuthenticated, logout } = useAuth()
   const { navType, isSideExpanded } = useUI()
   const [expanded, setExpanded] = useState(true)
   const [currentPage, setCurrentPage] = useState('dashboard')
@@ -47,6 +47,14 @@ export default function MentorHome() {
     }
     window.history.pushState({}, '', url.toString())
   }, [currentPage])
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-[#F4F6F8]">
+        <div className="text-[#335765] text-base font-medium">Loading your dashboard...</div>
+      </div>
+    )
+  }
 
   if (!isAuthenticated || !user) {
     return (

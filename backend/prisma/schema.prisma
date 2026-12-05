@@ -190,9 +190,10 @@ model user_profiles {
 
 model users {
   id                String              @id @default(cuid())
+  clerk_id          String?             @unique
   email             String              @unique
   usn               String?             @unique
-  password_hash     String
+  password_hash     String?
   role              UserRole            @default(STUDENT)
   email_verified    Boolean             @default(false)
   is_active         Boolean             @default(true)
@@ -354,6 +355,8 @@ enum UserRole {
   STUDENT
   MENTOR
   ADMIN
+  COLLEGE_ADMIN
+  SUPER_ADMIN
 }
 
 model user_progress {

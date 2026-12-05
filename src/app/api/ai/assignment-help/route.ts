@@ -1,98 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth'
-import ZAI from 'z-ai-web-dev-sdk'
+import { authenticateAIRequest, buildAIErrorResponse, generateAIResponse } from '@/backend/lib/ai-route-utils'
+
+const ASSIGNMENT_TYPE_PROMPTS: Record<string, string> = {
+  essay: 'Provide a crisp technical essay outline, core arguments, suggested sections, and conclusion points.',
+  research: 'Provide literature exploration directions, methodology structure, evaluation criteria, and section plan.',
+  presentation: 'Provide a slide-by-slide deck outline (8-10 slides), talking points, and diagram ideas.',
+  report: 'Provide an engineering project/lab report structure (Abstract, Problem Statement, Design, Results, Conclusion).',
+  'case-study': 'Provide an analytical case-study framework, key engineering trade-offs, and rubric checkpoints.',
+  proposal: 'Provide a project proposal outline: Objectives, Scope, Architecture/Methodology, Timeline, and Deliverables.',
+}
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify authentication
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const auth = await authenticateAIRequest(request)
+    if (auth.errorResponse) return auth.errorResponse
 
-    const token = authHeader.substring(7)
-    const payload = await verifyToken(token)
-    if (!payload) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
-    }
-
-    const { topic, type = 'essay' } = await request.json()
-
-    if (!topic) {
+    const { topic, type = 'report', subject } = await request.json()
+    if (!topic?.trim()) {
       return NextResponse.json({ error: 'Topic is required' }, { status: 400 })
     }
 
-    // Initialize ZAI SDK
-    const zai = await ZAI.create()
+    const typePrompt = ASSIGNMENT_TYPE_PROMPTS[type] || ASSIGNMENT_TYPE_PROMPTS.report
+    const subjectLine = subject ? ` in ${subject}` : ''
 
-    // Create assignment help prompt based on type
-    let typePrompt = ''
-    switch (type) {
-      case 'essay':
-        typePrompt = 'Provide an essay outline, key points to cover, suggested structure, and thesis statement ideas.'
-        break
-      case 'research':
-        typePrompt = 'Provide research methodology suggestions, key areas to investigate, potential sources, and structure for a research paper.'
-        break
-      case 'presentation':
-        typePrompt = 'Provide presentation structure, key slides to include, talking points, and visual suggestions.'
-        break
-      case 'report':
-        typePrompt = 'Provide report structure, sections to include, key findings to highlight, and professional formatting tips.'
-        break
-      case 'case-study':
-        typePrompt = 'Provide case study analysis framework, key questions to address, and suggested approach.'
-        break
-      case 'proposal':
-        typePrompt = 'Provide project proposal structure, objectives, methodology, timeline, and evaluation criteria.'
-        break
-      default:
-        typePrompt = 'Provide comprehensive guidance for this assignment type.'
-    }
-
-    const prompt = `Help a VTU student with their assignment on "${topic}". This is for a ${type}.
-
-${typePrompt}
-
-Please provide:
-1. A clear structure/outline
-2. Key points and concepts to cover
-3. Suggestions for research or content development
-4. Tips for successful completion
-5. Common pitfalls to avoid
-
-Make sure your guidance is:
-- Educational and helpful
-- Specific to the topic
-- Practical and actionable
-- Appropriate for university-level work
-
-IMPORTANT: This is meant to be a guide and starting point. The student should use their own analysis and writing.`
-
-    const completion = await zai.chat.completions.create({
-      messages: [
+    const response = await generateAIResponse(
+      [
         {
           role: 'system',
-          content: 'You are an academic advisor helping students with their assignments. Provide helpful guidance while encouraging original work and critical thinking.'
+          content:
+            'You are an academic mentor for VTU students. Provide structured scaffolding, key concepts to research, and quality checklists while encouraging original student work.',
         },
         {
           role: 'user',
-          content: prompt
-        }
+          content: `Help a VTU student plan their ${type} assignment on "${topic}"${subjectLine}.\n${typePrompt}\n\nInclude:\n1. Recommended structure/outline\n2. Core concepts & formulas/algorithms to cover\n3. Implementation or diagram suggestions\n4. Viva / evaluation checklist & common mistakes to avoid.`,
+        },
       ],
-      temperature: 0.7,
-      max_tokens: 2000
-    })
-
-    const help = completion.choices[0]?.message?.content || 'Unable to generate assignment help. Please try again.'
-
-    return NextResponse.json({ help })
-
-  } catch (error) {
-    console.error('Assignment help error:', error)
-    return NextResponse.json(
-      { error: 'Failed to generate assignment help' },
-      { status: 500 }
+      { temperature: 0.65, max_tokens: 1800 }
     )
+
+    return NextResponse.json({ help: response })
+  } catch (error) {
+    return buildAIErrorResponse(error, 'Failed to generate assignment help')
   }
 }

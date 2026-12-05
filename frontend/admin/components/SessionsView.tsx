@@ -1,245 +1,396 @@
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/frontend/components/ui/card'
-import { Button } from '@/frontend/components/ui/button'
-import { Input } from '@/frontend/components/ui/input'
-import { Badge } from '@/frontend/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/frontend/components/ui/table'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/frontend/components/ui/select'
+'use client'
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
+import {
+  Search,
+  RefreshCw,
+  Calendar,
+  ExternalLink,
+  Video,
+  XCircle,
+  Check,
+  Loader2,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '@/frontend/contexts/AuthContext'
-import { useToast } from '@/frontend/hooks/use-toast'
-import { Search, Calendar, DollarSign, Clock, RefreshCw, XCircle, AlertTriangle } from 'lucide-react'
+import { WorkspaceHeader, AttributeTile } from '@/frontend/components/layout/WorkspacePrimitives'
+import { MentorAvatar } from '@/frontend/students/components/mentors/MentorAvatar'
+import { buildAdminHeaders } from '@/frontend/admin/lib/admin-fetch'
+
+interface AdminSessionRow {
+  id: string
+  studentName: string
+  studentAvatar?: string | null
+  studentFrame?: string | null
+  mentorName: string
+  mentorAvatar?: string | null
+  mentorFrame?: string | null
+  topic: string
+  scheduledAt: string
+  status: string
+  meetingLink: string | null
+  price: number
+}
+
+const STATUS_TABS = ['ALL', 'PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const
+
+const STATUS_BADGE: Record<string, string> = {
+  PENDING: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
+  CONFIRMED: 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#2563EB]/20',
+  COMPLETED: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+  CANCELLED: 'bg-[#F5F5F6] text-[#71717A] dark:bg-[#1F2229] dark:text-slate-400',
+  NO_SHOW: 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300',
+}
 
 export function SessionsView() {
-  const { user } = useAuth()
-  const { toast } = useToast()
-  const [sessions, setSessions] = useState<any[]>([])
-  const [loading, setLoading] = useState(false)
+  const { user, token } = useAuth()
+  const [sessions, setSessions] = useState<AdminSessionRow[]>([])
+  const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter, setStatusFilter] = useState('ALL')
-  
-  // Stats
-  const [totalSessions, setTotalSessions] = useState(0)
-  const [totalRevenue, setTotalRevenue] = useState(0)
-  const [disputedCount, setDisputedCount] = useState(0)
+  const [statusFilter, setStatusFilter] = useState<string>('ALL')
+  const [linkDrafts, setLinkDrafts] = useState<Record<string, string>>({})
+  const [savingId, setSavingId] = useState<string | null>(null)
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
 
-  const fetchSessions = async () => {
+  const fetchSessions = useCallback(async () => {
     setLoading(true)
     try {
-      const token = localStorage.getItem('token')
       const res = await fetch('/api/admin/sessions', {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: buildAdminHeaders(token),
+        credentials: 'include',
       })
-      if (res.ok) {
-        const data = await res.json()
-        const fetchedSessions = data.sessions || []
-        setSessions(fetchedSessions)
-        
-        // Calculate Stats
-        setTotalSessions(fetchedSessions.length)
-        const revenue = fetchedSessions.reduce((acc: number, curr: any) => acc + (curr.price || 0), 0)
-        setTotalRevenue(revenue * 0.1) // Platform takes 10%
-        const disputed = fetchedSessions.filter((s: any) => s.status === 'DISPUTED').length
-        setDisputedCount(disputed)
-      }
+      if (!res.ok) throw new Error('Could not fetch platform sessions.')
+      const data = await res.json()
+      setSessions(Array.isArray(data.sessions) ? data.sessions : [])
     } catch (err) {
-      console.error(err)
-      toast({ title: 'Error', description: 'Failed to fetch sessions', variant: 'destructive' })
+      toast.error(err instanceof Error ? err.message : 'Failed to load sessions')
     } finally {
       setLoading(false)
     }
-  }
+  }, [token])
 
   useEffect(() => {
-    fetchSessions()
-  }, [])
+    if (user) fetchSessions()
+  }, [user, fetchSessions])
 
-  const handleCancelSession = async (sessionId: string) => {
-    if (!confirm('Are you sure you want to cancel this session?')) return
-    
+  const handleSaveLink = async (sessionId: string) => {
+    const meetingLink = (linkDrafts[sessionId] ?? '').trim()
+    if (!meetingLink) return
+    setSavingId(`link:${sessionId}`)
     try {
-      const token = localStorage.getItem('token')
       const res = await fetch('/api/admin/sessions', {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ sessionId, status: 'CANCELLED' })
+        headers: buildAdminHeaders(token, true),
+        credentials: 'include',
+        body: JSON.stringify({ sessionId, meetingLink }),
       })
-      
-      if (res.ok) {
-        toast({ title: 'Success', description: 'Session cancelled successfully' })
-        fetchSessions()
-      } else {
-        toast({ title: 'Error', description: 'Failed to cancel session', variant: 'destructive' })
-      }
+      if (!res.ok) throw new Error('Could not update meeting link.')
+      toast.success('Meeting link updated')
+      setLinkDrafts((prev) => {
+        const next = { ...prev }
+        delete next[sessionId]
+        return next
+      })
+      fetchSessions()
     } catch (err) {
-      toast({ title: 'Error', description: 'Failed to cancel session', variant: 'destructive' })
+      toast.error(err instanceof Error ? err.message : 'Update failed')
+    } finally {
+      setSavingId(null)
     }
   }
 
-  const filteredSessions = sessions.filter(s => {
-    const sName = s.studentName?.toLowerCase() || ''
-    const mName = s.mentorName?.toLowerCase() || ''
-    const matchesSearch = sName.includes(searchTerm.toLowerCase()) || mName.includes(searchTerm.toLowerCase())
-    const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter
-    return matchesSearch && matchesStatus
-  })
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'SCHEDULED': return <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-none">Scheduled</Badge>
-      case 'COMPLETED': return <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-none">Completed</Badge>
-      case 'CANCELLED': return <Badge className="bg-[#f4f4f0] text-[#a9a29e] dark:bg-[#1c1b19] border-none">Cancelled</Badge>
-      case 'DISPUTED': return <Badge className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-none flex items-center gap-1"><AlertTriangle size={12} /> Disputed</Badge>
-      default: return <Badge>{status}</Badge>
+  const handleCancelSession = async (sessionId: string) => {
+    setSavingId(`cancel:${sessionId}`)
+    try {
+      const res = await fetch('/api/admin/sessions', {
+        method: 'PATCH',
+        headers: buildAdminHeaders(token, true),
+        credentials: 'include',
+        body: JSON.stringify({ sessionId, status: 'CANCELLED' }),
+      })
+      if (!res.ok) throw new Error('Could not cancel session.')
+      toast.success('Session marked cancelled')
+      setConfirmCancelId(null)
+      fetchSessions()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Cancellation failed')
+    } finally {
+      setSavingId(null)
     }
   }
+
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    return sessions.filter((s) => {
+      const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter
+      const matchesSearch =
+        !q ||
+        s.studentName.toLowerCase().includes(q) ||
+        s.mentorName.toLowerCase().includes(q) ||
+        s.topic.toLowerCase().includes(q)
+      return matchesStatus && matchesSearch
+    })
+  }, [sessions, statusFilter, searchTerm])
+
+  const grossVolume = sessions
+    .filter((s) => s.status !== 'CANCELLED')
+    .reduce((acc, s) => acc + Number(s.price || 0), 0)
+  const platformFee = grossVolume * 0.1
+  const completedCount = sessions.filter((s) => s.status === 'COMPLETED').length
+  const pendingCount = sessions.filter((s) => s.status === 'PENDING').length
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-4xl font-bold text-[#42413b] dark:text-[#f4f4f0] tracking-tight">Sessions & Revenue</h1>
-          <p className="text-[#a9a29e] mt-1 text-lg">Monitor platform activity and payments</p>
+    <div className="space-y-6">
+      <WorkspaceHeader
+        title="Sessions & Revenue"
+        description="Monitor live 1:1 bookings, assign Google Meet / Zoom links, and track commission revenue"
+        actions={
+          <button
+            type="button"
+            onClick={fetchSessions}
+            disabled={loading}
+            className="h-9 px-3.5 rounded-full bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            <span>Refresh</span>
+          </button>
+        }
+      />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <AttributeTile label="Total Bookings" value={String(sessions.length)} />
+        <AttributeTile label="Pending Confirmation" value={String(pendingCount)} />
+        <AttributeTile label="Completed Sessions" value={String(completedCount)} />
+        <AttributeTile label="Platform Commission (10%)" value={`₹${platformFee.toFixed(0)}`} />
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 w-fit">
+          {STATUS_TABS.map((status) => {
+            const active = statusFilter === status
+            return (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-white dark:bg-[#16181D] text-[#151515] dark:text-white shadow-xs'
+                    : 'text-[#71717A] hover:text-[#151515] dark:hover:text-white'
+                }`}
+              >
+                {status === 'ALL'
+                  ? 'All'
+                  : status.charAt(0) + status.slice(1).toLowerCase().replace('_', ' ')}
+              </button>
+            )
+          })}
         </div>
-        <Button 
-          onClick={fetchSessions} 
-          variant="outline" 
-          className="border-[#dfd3c3] dark:border-[#42413b] text-[#42413b] dark:text-[#f4f4f0] bg-transparent hover:bg-[#f4f4f0] dark:hover:bg-[#1c1b19]"
-        >
-          <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </Button>
+
+        <div className="relative w-full lg:w-72">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#858585]" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search student, mentor, or topic..."
+            className="w-full h-9 pl-9 pr-3.5 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs text-[#151515] dark:text-white placeholder-[#858585] outline-none focus:border-[#2563EB] focus:bg-white dark:focus:bg-[#16181D] transition-colors"
+          />
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="bg-[#ffffff] dark:bg-[#2a2826] border-[#dfd3c3] dark:border-[#42413b] shadow-sm rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-[#a9a29e]">Total Sessions</CardTitle>
-            <Calendar className="h-4 w-4 text-[#c8ced8]" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-[#42413b] dark:text-[#f4f4f0]">{totalSessions}</div>
-          </CardContent>
-        </Card>
-        <Card className="bg-[#ffffff] dark:bg-[#2a2826] border-[#dfd3c3] dark:border-[#42413b] shadow-sm rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-[#a9a29e]">Platform Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-[#c8ced8]" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-[#42413b] dark:text-[#f4f4f0]">₹{totalRevenue.toFixed(2)}</div>
-            <p className="text-xs text-emerald-500 mt-1">Based on 10% commission</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-[#ffffff] dark:bg-[#2a2826] border-[#dfd3c3] dark:border-[#42413b] shadow-sm rounded-2xl">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-[#a9a29e]">Disputed Sessions</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-red-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-[#42413b] dark:text-[#f4f4f0]">{disputedCount}</div>
-            <p className="text-xs text-[#a9a29e] mt-1">Requires admin resolution</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Sessions Table */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] text-[11px] font-semibold uppercase tracking-wider text-[#858585]">
+                <th className="py-3 pl-5 pr-3">Session &amp; Topic</th>
+                <th className="py-3 px-3">Student &amp; Mentor</th>
+                <th className="py-3 px-3">Status &amp; Price</th>
+                <th className="py-3 px-3 hidden lg:table-cell">Meeting Link</th>
+                <th className="py-3 pl-3 pr-5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#ECEDEF] dark:divide-white/10 text-sm">
+              {loading && sessions.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-xs text-[#71717A]">
+                    Loading booked sessions...
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-14 text-center space-y-2">
+                    <Calendar size={22} className="mx-auto text-[#858585]" />
+                    <p className="text-sm font-semibold text-[#151515] dark:text-white">
+                      No matching sessions
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((s) => {
+                  const linkValue = linkDrafts[s.id] ?? s.meetingLink ?? ''
+                  const linkDirty = linkDrafts[s.id] !== undefined && linkDrafts[s.id] !== (s.meetingLink || '')
+                  return (
+                    <tr
+                      key={s.id}
+                      className="hover:bg-[#FAFAFB] dark:hover:bg-[#1F2229]/45 transition-colors"
+                    >
+                      <td className="py-3.5 pl-5 pr-3">
+                        <div className="font-bold text-xs sm:text-sm text-[#151515] dark:text-white">
+                          {s.topic}
+                        </div>
+                        <div className="text-[11px] text-[#71717A] tabular-nums mt-0.5">
+                          {new Date(s.scheduledAt).toLocaleString([], {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })}
+                        </div>
+                      </td>
 
-      <Card className="bg-[#ffffff] dark:bg-[#2a2826] border-[#dfd3c3] dark:border-[#42413b] shadow-sm rounded-2xl overflow-hidden">
-        <CardHeader className="border-b border-[#dfd3c3] dark:border-[#42413b] bg-gray-50/50 dark:bg-black/10">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#a9a29e] w-4 h-4" />
-              <Input
-                placeholder="Search by student or mentor name..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 bg-[#ffffff] dark:bg-[#1c1b19] border-[#dfd3c3] dark:border-[#42413b] focus-visible:ring-[#c8ced8] text-[#42413b] dark:text-[#f4f4f0] h-10 rounded-xl"
-              />
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full md:w-48 bg-[#ffffff] dark:bg-[#1c1b19] border-[#dfd3c3] dark:border-[#42413b] text-[#42413b] dark:text-[#f4f4f0] h-10 rounded-xl">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent className="bg-[#ffffff] dark:bg-[#2a2826] border-[#dfd3c3] dark:border-[#42413b]">
-                <SelectItem value="ALL">All Statuses</SelectItem>
-                <SelectItem value="SCHEDULED">Scheduled</SelectItem>
-                <SelectItem value="COMPLETED">Completed</SelectItem>
-                <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                <SelectItem value="DISPUTED">Disputed</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-[#dfd3c3] dark:border-[#42413b] hover:bg-transparent">
-                <TableHead className="text-[#a9a29e] font-medium h-12 px-6">Participants</TableHead>
-                <TableHead className="text-[#a9a29e] font-medium h-12">Topic</TableHead>
-                <TableHead className="text-[#a9a29e] font-medium h-12">Schedule</TableHead>
-                <TableHead className="text-[#a9a29e] font-medium h-12">Amount</TableHead>
-                <TableHead className="text-[#a9a29e] font-medium h-12">Status</TableHead>
-                <TableHead className="text-right text-[#a9a29e] font-medium h-12 px-6">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredSessions.map((session) => (
-                <TableRow key={session.id} className="border-[#dfd3c3] dark:border-[#42413b] hover:bg-[#f4f4f0]/50 dark:hover:bg-[#1c1b19]/50 transition-colors group">
-                  <TableCell className="px-6 py-4">
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-[#42413b] dark:text-[#f4f4f0]">{session.studentName}</span>
-                      <span className="text-sm text-[#a9a29e]">with {session.mentorName}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-[200px]">
-                    <span className="text-[#42413b] dark:text-[#f4f4f0] truncate block">{session.topic}</span>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="text-[#42413b] dark:text-[#f4f4f0] flex items-center gap-1.5">
-                        <Calendar size={14} className="text-[#a9a29e]"/> 
-                        {new Date(session.scheduledAt).toLocaleDateString()}
-                      </span>
-                      <span className="text-sm text-[#a9a29e] flex items-center gap-1.5">
-                        <Clock size={14}/> 
-                        {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-medium text-[#42413b] dark:text-[#f4f4f0]">₹{session.price}</span>
-                      <span className="text-xs text-emerald-500">Platform: ₹{(session.price * 0.1).toFixed(0)}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {getStatusBadge(session.status)}
-                  </TableCell>
-                  <TableCell className="text-right px-6">
-                    {session.status === 'SCHEDULED' && (
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        onClick={() => handleCancelSession(session.id)}
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/30"
-                      >
-                        <XCircle size={16} className="mr-2" /> Cancel
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {filteredSessions.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-[#a9a29e]">
-                    No sessions found.
-                  </TableCell>
-                </TableRow>
+                      <td className="py-3.5 px-3">
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex items-center gap-2">
+                            <MentorAvatar
+                              name={s.studentName}
+                              avatar={s.studentAvatar}
+                              frameKey={s.studentFrame}
+                              sizeClass="w-6 h-6 rounded-md"
+                              textClass="text-[10px]"
+                              compact
+                            />
+                            <span className="text-xs font-medium text-[#151515] dark:text-white truncate">
+                              {s.studentName}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <MentorAvatar
+                              name={s.mentorName}
+                              avatar={s.mentorAvatar}
+                              frameKey={s.mentorFrame}
+                              sizeClass="w-6 h-6 rounded-md"
+                              textClass="text-[10px]"
+                              compact
+                            />
+                            <span className="text-[11px] text-[#71717A] truncate">
+                              Mentor: {s.mentorName}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-3">
+                        <div className="flex flex-col items-start gap-1">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              STATUS_BADGE[s.status] || 'bg-[#F5F5F6] text-[#151515]'
+                            }`}
+                          >
+                            {s.status}
+                          </span>
+                          <span className="text-xs font-bold text-[#151515] dark:text-white tabular-nums">
+                            ₹{Number(s.price || 0).toLocaleString()}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-3 hidden lg:table-cell">
+                        <div className="flex items-center gap-1.5 max-w-[260px]">
+                          <div className="relative flex-1">
+                            <Video
+                              size={12}
+                              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#858585]"
+                            />
+                            <input
+                              type="url"
+                              placeholder="https://meet.google.com/..."
+                              value={linkValue}
+                              onChange={(e) =>
+                                setLinkDrafts((prev) => ({ ...prev, [s.id]: e.target.value }))
+                              }
+                              className="w-full h-8 pl-7 pr-2.5 rounded-lg bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs text-[#151515] dark:text-white outline-none focus:border-[#2563EB] focus:bg-white dark:focus:bg-[#16181D]"
+                            />
+                          </div>
+                          {linkDirty ? (
+                            <button
+                              type="button"
+                              disabled={savingId === `link:${s.id}`}
+                              onClick={() => handleSaveLink(s.id)}
+                              className="h-8 px-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            >
+                              {savingId === `link:${s.id}` ? (
+                                <Loader2 size={12} className="animate-spin" />
+                              ) : (
+                                <Check size={12} />
+                              )}
+                              Save
+                            </button>
+                          ) : (
+                            s.meetingLink && (
+                              <a
+                                href={s.meetingLink}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Open meeting link"
+                                className="h-8 w-8 rounded-lg border border-[#ECEDEF] dark:border-white/10 flex items-center justify-center text-[#71717A] hover:text-[#2563EB]"
+                              >
+                                <ExternalLink size={12} />
+                              </a>
+                            )
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 pl-3 pr-5 text-right">
+                        {s.status === 'PENDING' || s.status === 'CONFIRMED' ? (
+                          confirmCancelId === s.id ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={savingId === `cancel:${s.id}`}
+                                onClick={() => handleCancelSession(s.id)}
+                                className="h-7 px-2.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmCancelId(null)}
+                                className="h-7 px-2 rounded-lg border border-[#ECEDEF] text-[11px] font-medium text-[#71717A] cursor-pointer"
+                              >
+                                Keep
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelId(s.id)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+                            >
+                              <XCircle size={13} />
+                              Cancel
+                            </button>
+                          )
+                        ) : (
+                          <span className="text-[11px] text-[#858585]">Archived</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })
               )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            </tbody>
+          </table>
+        </div>
+      </motion.div>
     </div>
   )
 }

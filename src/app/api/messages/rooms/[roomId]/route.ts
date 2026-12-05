@@ -37,7 +37,11 @@ export async function GET(
             include: {
                 users: {
                     include: {
-                        user_profiles: true
+                        user_profiles: true,
+                        user_cosmetics: {
+                            where: { equipped: true, cosmetics: { type: 'FRAME' as const } },
+                            include: { cosmetics: { select: { key: true } } }
+                        }
                     }
                 }
             },
@@ -55,7 +59,8 @@ export async function GET(
                 name: msg.users.user_profiles
                     ? `${msg.users.user_profiles.first_name} ${msg.users.user_profiles.last_name}`
                     : msg.users.email,
-                avatar: msg.users.user_profiles?.avatar_url || null
+                avatar: msg.users.user_profiles?.avatar_url || null,
+                equippedFrame: msg.users.user_cosmetics?.[0]?.cosmetics?.key || null
             }
         }))
 

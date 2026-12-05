@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth'
+import { authenticateAIRequest, buildAIErrorResponse, generateAIResponse } from '@/backend/lib/ai-route-utils'
 import { searchDocumentChunks, buildContextFromChunks } from '@/backend/lib/pdf-processor'
-import { aiManager } from '@/backend/lib/ai-config'
 import { db as prisma } from '@/backend/lib/db'
 
 /**
@@ -9,24 +8,18 @@ import { db as prisma } from '@/backend/lib/db'
  * Chat with AI using RAG (Retrieval-Augmented Generation) from uploaded PDFs
  */
 export async function POST(request: NextRequest) {
-    try {
-        // Verify authentication
-        const authHeader = request.headers.get('authorization')
-        if (!authHeader?.startsWith('Bearer ')) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-        }
+  try {
+    const auth = await authenticateAIRequest(request)
+    if (auth.errorResponse) return auth.errorResponse
 
-        const token = authHeader.substring(7)
-        const payload = await verifyToken(token)
-        if (!payload) {
-            return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
-        }
+    const body = await request.json()
+    const question = (body.question || body.message || '').trim()
+    const useInternalResources = body.useInternalResources ?? true
+    const { resourceIds, subject, semester } = body
 
-        const { question, useInternalResources, resourceIds, subject, semester } = await request.json()
-
-        if (!question) {
-            return NextResponse.json({ error: 'Question is required' }, { status: 400 })
-        }
+    if (!question) {
+      return NextResponse.json({ error: 'Question is required' }, { status: 400 })
+    }
 
         let relevantChunks: any[] = []
         let sources: any[] = []
@@ -92,42 +85,20 @@ When answering:
 3. If the documents don't contain enough information, say so clearly
 4. Be precise and educational in your responses` : 'Answer the question based on your general knowledge. Be helpful and educational.'}`
 
-        // Generate response using Gemini
-        let response: string
-        try {
-            const result = await aiManager.generateWithFallback([
-                {
-                    role: 'system',
-                    content: systemPrompt
-                },
-                {
-                    role: 'user',
-                    content: question
-                }
-            ], {
-                temperature: 0.7,
-                max_tokens: 1500
-            })
-            response = result.response
-        } catch (aiError) {
-            console.error('AI generation failed:', aiError)
-            return NextResponse.json(
-                { error: 'AI service temporarily unavailable. Please ensure GEMINI_API_KEY is set.' },
-                { status: 503 }
-            )
-        }
+    const response = await generateAIResponse(
+      [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: question },
+      ],
+      { temperature: 0.65, max_tokens: 1600 }
+    )
 
-        return NextResponse.json({
-            response,
-            sources,
-            usedInternalResources: useInternalResources && sources.length > 0
-        })
-
-    } catch (error) {
-        console.error('RAG Chat API error:', error)
-        return NextResponse.json(
-            { error: 'Internal server error' },
-            { status: 500 }
-        )
-    }
+    return NextResponse.json({
+      response,
+      sources,
+      usedInternalResources: useInternalResources && sources.length > 0,
+    })
+  } catch (error) {
+    return buildAIErrorResponse(error, 'Failed to process RAG chat request')
+  }
 }

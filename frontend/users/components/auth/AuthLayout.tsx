@@ -7,8 +7,8 @@ import logoImg from '@/frontend/assets/logo.png'
 import { AuthIllustration } from './AuthIllustration'
 
 interface AuthLayoutProps {
-  mode: 'signin' | 'signup'
-  onSwitchMode: (mode: 'signin' | 'signup') => void
+  mode: 'signin' | 'signup' | 'status'
+  onSwitchMode?: (mode: 'signin' | 'signup') => void
   children: React.ReactNode
 }
 
@@ -74,22 +74,32 @@ export function AuthLayout({ mode, onSwitchMode, children }: AuthLayoutProps) {
                   Don&apos;t have an account?{' '}
                   <button
                     type="button"
-                    onClick={() => onSwitchMode('signup')}
+                    onClick={() => onSwitchMode?.('signup')}
                     className="font-semibold text-[#0B1220] hover:text-[#0052CC] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC] rounded-sm"
                   >
                     Sign up
                   </button>
                 </>
-              ) : (
+              ) : mode === 'signup' ? (
                 <>
                   Already have an account?{' '}
                   <button
                     type="button"
-                    onClick={() => onSwitchMode('signin')}
+                    onClick={() => onSwitchMode?.('signin')}
                     className="font-semibold text-[#0B1220] hover:text-[#0052CC] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC] rounded-sm"
                   >
                     Sign in
                   </button>
+                </>
+              ) : (
+                <>
+                  Already approved?{' '}
+                  <Link
+                    href="/auth/login"
+                    className="font-semibold text-[#0B1220] hover:text-[#0052CC] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC] rounded-sm"
+                  >
+                    Sign in
+                  </Link>
                 </>
               )}
             </div>

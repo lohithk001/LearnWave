@@ -1,181 +1,148 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { Sidebar } from '@/frontend/components/layout/Sidebar'
+import { WorkspaceTopBar } from '@/frontend/components/layout/WorkspaceTopBar'
 import { useAuth } from '@/frontend/contexts/AuthContext'
 import { useUI } from '@/frontend/contexts/UIContext'
-import { DashboardView } from '@/frontend/admin/components/DashboardView'
-import { UsersView } from '@/frontend/admin/components/UsersView'
-import { MentorsView } from '@/frontend/admin/components/MentorsView'
-import { SettingsView } from '@/frontend/admin/components/SettingsView'
-import { AnnouncementsView } from '@/frontend/admin/components/AnnouncementsView'
-import { SessionsView } from '@/frontend/admin/components/SessionsView'
-import { ResourcesView } from '@/frontend/admin/components/ResourcesView'
-import { AnalyticsView } from '@/frontend/admin/components/AnalyticsView'
-import { Search, User, LogOut, Settings as SettingsIcon, UserCircle, ChevronDown, Moon, Sun } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import { NotificationBell } from '@/frontend/students/components/NotificationBell'
-import { AnnouncementBanner } from '@/frontend/students/components/AnnouncementBanner'
+
+const DashboardView = dynamic(() =>
+  import('@/frontend/admin/components/DashboardView').then((mod) => mod.DashboardView)
+)
+const UsersView = dynamic(() =>
+  import('@/frontend/admin/components/UsersView').then((mod) => mod.UsersView)
+)
+const MentorsView = dynamic(() =>
+  import('@/frontend/admin/components/MentorsView').then((mod) => mod.MentorsView)
+)
+const SessionsView = dynamic(() =>
+  import('@/frontend/admin/components/SessionsView').then((mod) => mod.SessionsView)
+)
+const ResourcesView = dynamic(() =>
+  import('@/frontend/admin/components/ResourcesView').then((mod) => mod.ResourcesView)
+)
+const AnalyticsView = dynamic(() =>
+  import('@/frontend/admin/components/AnalyticsView').then((mod) => mod.AnalyticsView)
+)
+const AnnouncementsView = dynamic(() =>
+  import('@/frontend/admin/components/AnnouncementsView').then((mod) => mod.AnnouncementsView)
+)
+const SettingsView = dynamic(() =>
+  import('@/frontend/admin/components/SettingsView').then((mod) => mod.SettingsView)
+)
+
+const ADMIN_PAGE_ROUTES: Record<string, string> = {
+  dashboard: '/admin',
+  users: '/admin/users',
+  mentors: '/admin/mentors',
+  sessions: '/admin/sessions',
+  resources: '/admin/resources',
+  announcements: '/admin/announcements',
+  analytics: '/admin/analytics',
+  settings: '/admin/settings',
+  profile: '/admin/profile',
+}
 
 export default function AdminPortal() {
   const router = useRouter()
-  const { user, isAuthenticated, logout } = useAuth()
-  const { navType, isSideExpanded } = useUI()
-  const [expanded, setExpanded] = useState(true)
+  const { user, loading, isAuthenticated } = useAuth()
+  const { isSideExpanded, setIsSideExpanded } = useUI()
   const [currentPage, setCurrentPage] = useState('dashboard')
-  const [showUserMenu, setShowUserMenu] = useState(false)
-  const { theme, setTheme } = useTheme()
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const pageParam = params.get('page')
-    if (pageParam) {
+    if (pageParam && ADMIN_PAGE_ROUTES[pageParam] && pageParam !== 'dashboard') {
+      router.replace(ADMIN_PAGE_ROUTES[pageParam])
+    } else if (pageParam) {
       setCurrentPage(pageParam)
     }
-  }, [])
+  }, [router])
 
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    if (currentPage === 'dashboard') {
-      url.searchParams.delete('page')
-    } else {
-      url.searchParams.set('page', currentPage)
-    }
-    window.history.pushState({}, '', url.toString())
-  }, [currentPage])
-
-  if (!isAuthenticated || !user) {
+  if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-[#f4f4f0] dark:bg-[#1c1b19]">
-        <div className="text-[#42413b] dark:text-[#f4f4f0] text-xl font-medium">Please log in to access your dashboard</div>
+      <div className="flex items-center justify-center h-screen bg-[#F1F2F4] dark:bg-[#0F1115]">
+        <div className="text-[#858585] text-sm font-medium">Loading admin console...</div>
       </div>
     )
   }
 
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-[#F1F2F4] dark:bg-[#0F1115]">
+        <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-6 text-center max-w-sm space-y-3">
+          <h2 className="text-base font-bold text-[#151515] dark:text-white">
+            Admin sign-in required
+          </h2>
+          <p className="text-xs text-[#858585]">
+            Please sign in with an administrator account to continue.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push('/auth/login')}
+            className="h-9 px-4 rounded-full bg-[#151515] hover:bg-[#2563EB] text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Go to Sign in
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const handleAdminNav = (page: string) => {
+    const route = ADMIN_PAGE_ROUTES[page]
+    if (route && route !== '/admin') {
+      router.push(route)
+    } else {
+      setCurrentPage(page)
+    }
+  }
+
   const renderContent = () => {
     switch (currentPage) {
-      case 'dashboard':
-        return <DashboardView setView={setCurrentPage} />
       case 'users':
         return <UsersView />
       case 'mentors':
         return <MentorsView />
-      case 'settings':
-        return <SettingsView />
-      case 'announcements':
-        return <AnnouncementsView />
       case 'sessions':
         return <SessionsView />
       case 'resources':
         return <ResourcesView />
       case 'analytics':
         return <AnalyticsView />
+      case 'announcements':
+        return <AnnouncementsView />
+      case 'settings':
+        return <SettingsView />
       default:
-        return <DashboardView setView={setCurrentPage} />
+        return <DashboardView setView={handleAdminNav} />
     }
   }
 
   return (
-    <div className={`min-h-screen bg-[#f4f4f0] dark:bg-[#1c1b19] transition-all duration-300 ${navType === 'bottom' ? 'pb-24' : 'pb-24 md:pb-0'}`}>
+    <div className="min-h-screen bg-[#F1F2F4] dark:bg-[#0F1115] p-2.5 sm:p-4 text-[#151515] dark:text-white">
       <Sidebar
-        expanded={expanded}
-        onToggle={() => setExpanded(!expanded)}
+        expanded={isSideExpanded}
+        onToggle={() => setIsSideExpanded(!isSideExpanded)}
         currentPage={currentPage}
-        onNavClick={(page) => {
-          setCurrentPage(page)
-        }}
+        onNavClick={handleAdminNav}
       />
 
       <div
-        className={`transition-all duration-300 ease-in-out flex flex-col min-h-screen w-full ${
-          navType === 'side' 
-            ? (isSideExpanded ? 'md:pl-[280px] pl-0' : 'md:pl-[88px] pl-0') 
-            : ''
+        className={`transition-all duration-200 ${
+          isSideExpanded ? 'pl-[234px]' : 'pl-[70px] sm:pl-[76px]'
         }`}
       >
-        <AnnouncementBanner />
-        {/* Top Header Area */}
-        <header className="h-16 px-6 lg:px-8 flex items-center justify-between sticky top-0 z-40 bg-[#f4f4f0]/80 dark:bg-[#1c1b19]/80 backdrop-blur-md border-b border-[#dfd3c3] dark:border-[#42413b]">
-          {/* Logo Area - Left */}
-          <div className="flex items-center gap-2.5 w-auto md:w-64 shrink-0">
-             {/* Icon matching the logo style */}
-             <img src="/logo.png" alt="LearnWave Logo" className="w-8 h-8 object-contain rounded-lg" />
-             {/* Text-based logo */}
-             <span className="hidden sm:inline text-2xl font-extrabold tracking-tight drop-shadow-sm text-[#42413b] dark:text-[#f4f4f0]">
-                <span>Learn</span>
-                <span className="text-[#a9a29e]">Wave</span>
-             </span>
-          </div>
-
-          <div className="flex items-center gap-4 w-36 sm:w-80">
-            <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#a9a29e]" />
-              <input
-                type="text"
-                placeholder="Search..."
-                className="w-full pl-10 pr-4 py-2 rounded-2xl bg-white dark:bg-[#2a2826] border border-[#dfd3c3] dark:border-[#42413b] focus:border-[#42413b] focus:ring-1 focus:ring-[#42413b]/10 text-[#42413b] dark:text-[#f4f4f0] placeholder-[#a9a29e] outline-none transition-all text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="p-2 text-[#a9a29e] hover:text-[#42413b] dark:hover:text-[#f4f4f0] hover:bg-white dark:hover:bg-[#2a2826] rounded-xl transition-all"
-            >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            <NotificationBell isDark={theme === 'dark'} />
-            <div className="flex items-center gap-3 pl-3 border-l border-[#dfd3c3] dark:border-[#42413b] relative">
-              <div className="text-right hidden md:block">
-                <p className="text-sm font-bold text-[#42413b] dark:text-[#f4f4f0]">{user.name}</p>
-                <p className="text-[10px] text-[#a9a29e] font-medium uppercase tracking-wider">{user.role}</p>
-              </div>
-              <button
-                onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center gap-1.5 hover:bg-white dark:hover:bg-[#2a2826] p-1.5 rounded-xl transition-colors"
-              >
-                <div className="w-9 h-9 rounded-2xl bg-[#c8ced8] flex items-center justify-center text-[#42413b]">
-                  <User size={16} />
-                </div>
-                <ChevronDown size={14} className="text-[#a9a29e]" />
-              </button>
-
-              {/* Dropdown Menu */}
-              {showUserMenu && (
-                <div className="absolute right-0 top-full mt-2 w-52 bg-white dark:bg-[#2a2826] border border-[#dfd3c3] dark:border-[#42413b] rounded-2xl shadow-lg py-2 z-50">
-                  <button
-                    onClick={() => { setCurrentPage('profile'); setShowUserMenu(false); }}
-                    className="w-full px-4 py-2.5 text-left hover:bg-[#f4f4f0] dark:hover:bg-[#1c1b19] transition-colors flex items-center gap-3 text-[#42413b] dark:text-[#f4f4f0] text-sm"
-                  >
-                    <UserCircle size={16} className="text-[#a9a29e]" />
-                    <span className="font-medium">My Profile</span>
-                  </button>
-                  <button
-                    onClick={() => { setCurrentPage('settings'); setShowUserMenu(false); }}
-                    className="w-full px-4 py-2.5 text-left hover:bg-[#f4f4f0] dark:hover:bg-[#1c1b19] transition-colors flex items-center gap-3 text-[#42413b] dark:text-[#f4f4f0] text-sm"
-                  >
-                    <SettingsIcon size={16} className="text-[#a9a29e]" />
-                    <span className="font-medium">Settings</span>
-                  </button>
-                  <div className="my-2 border-t border-[#dfd3c3] dark:border-[#42413b]" />
-                  <button
-                    onClick={() => { logout(); setShowUserMenu(false); }}
-                    className="w-full px-4 py-2.5 text-left hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors flex items-center gap-3 text-red-500 text-sm"
-                  >
-                    <LogOut size={16} />
-                    <span className="font-medium">Logout</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
-
-        <main className="flex-1 p-6 lg:p-8">
-          {renderContent()}
-        </main>
+        <div className="bg-white dark:bg-[#16181D] rounded-[24px] border border-[#ECEDEF] dark:border-white/10 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col overflow-hidden min-h-[calc(100vh-2rem)]">
+          <WorkspaceTopBar
+            showBell={false}
+            portalRole="ADMIN"
+            onNavigateTab={handleAdminNav}
+          />
+          <main className="flex-1 p-5 sm:p-7 lg:p-9">{renderContent()}</main>
+        </div>
       </div>
     </div>
   )

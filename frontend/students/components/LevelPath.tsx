@@ -14,19 +14,19 @@ export function LevelPath() {
             <div className="flex items-center gap-4">
                 <button 
                     onClick={() => { window.location.search = '?page=profile'; }}
-                    className="p-2.5 bg-white border border-[#DDE3EA] hover:bg-[#F4F6F8] rounded-xl text-[#1E1E1E] transition-colors shadow-sm"
+                    className="p-2.5 bg-white border border-[#ECEDEF] hover:bg-[#F5F5F6] rounded-xl text-[#151515] transition-colors shadow-sm"
                 >
                     <ArrowLeft size={16} />
                 </button>
                 <div>
-                    <p className="text-[#8A919B] text-xs font-semibold uppercase tracking-[0.2em] mb-1">Roadmap</p>
-                    <h3 className="text-2xl font-extrabold text-[#1E1E1E] tracking-tight">Level & Reward Path</h3>
-                    <p className="text-[#8A919B] text-sm mt-1">Track your progress and discover what customizations you unlock at each milestone</p>
+                    <p className="text-[#858585] text-xs font-semibold uppercase tracking-[0.2em] mb-1">Roadmap</p>
+                    <h3 className="text-2xl font-extrabold text-[#151515] tracking-tight">Level & Reward Path</h3>
+                    <p className="text-[#858585] text-sm mt-1">Track your progress and discover what customizations you unlock at each milestone</p>
                 </div>
             </div>
 
             {/* Current Level Banner */}
-            <div className="bg-gradient-to-r from-[#1E1E1E] to-[#333] text-white p-8 rounded-[2rem] flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
+            <div className="bg-gradient-to-r from-[#151515] to-[#333] text-white p-8 rounded-[2rem] flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
                 <div>
                     <div className="flex items-center gap-2">
                         <Trophy size={18} className="text-yellow-400" />
@@ -42,7 +42,7 @@ export function LevelPath() {
             </div>
 
             {/* Vertical Timeline Roadmap */}
-            <div className="relative border-l-2 border-[#DDE3EA] ml-6 pl-10 space-y-12 py-4">
+            <div className="relative border-l-2 border-[#ECEDEF] ml-6 pl-10 space-y-12 py-4">
                 {LEVEL_REWARDS.map((reward, idx) => {
                     const isUnlocked = currentLevel >= reward.level;
                     const isCurrent = currentLevel === reward.level;
@@ -54,20 +54,20 @@ export function LevelPath() {
                                 isUnlocked 
                                     ? isCurrent
                                         ? 'bg-cyan-500 border-white text-white scale-110 shadow-lg'
-                                        : 'bg-[#1E1E1E] border-white text-white'
-                                    : 'bg-[#F4F6F8] border-[#DDE3EA] text-[#8A919B]'
+                                        : 'bg-[#151515] border-white text-white'
+                                    : 'bg-[#F5F5F6] border-[#ECEDEF] text-[#858585]'
                             }`}>
                                 {isUnlocked ? <Unlock size={12} /> : <Lock size={12} />}
                             </div>
 
                             {/* Details Panel */}
-                            <div className={`bg-white border p-6 rounded-[2rem] transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm hover:border-[#1E1E1E] ${
-                                isCurrent ? 'ring-2 ring-cyan-500 border-transparent shadow-md' : 'border-[#DDE3EA]'
+                            <div className={`bg-white border p-6 rounded-[2rem] transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm hover:border-[#151515] ${
+                                isCurrent ? 'ring-2 ring-cyan-500 border-transparent shadow-md' : 'border-[#ECEDEF]'
                             }`}>
                                 <div className="space-y-1.5">
                                     <div className="flex items-center gap-2">
                                         <span className={`text-[10px] font-black px-2.5 py-0.5 rounded uppercase tracking-wider ${
-                                            isUnlocked ? 'bg-cyan-50 text-cyan-600' : 'bg-slate-100 text-[#8A919B]'
+                                            isUnlocked ? 'bg-cyan-50 text-cyan-600' : 'bg-slate-100 text-[#858585]'
                                         }`}>
                                             Level {reward.level} Milestone
                                         </span>
@@ -77,7 +77,7 @@ export function LevelPath() {
                                             </span>
                                         )}
                                     </div>
-                                    <h5 className="font-extrabold text-[#1E1E1E] text-base leading-tight">
+                                    <h5 className="font-extrabold text-[#151515] text-base leading-tight">
                                         {reward.title}
                                     </h5>
                                     {reward.bonusMessage && (
@@ -88,15 +88,15 @@ export function LevelPath() {
                                     )}
                                 </div>
 
-                                <div className="flex items-center gap-3 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 border-[#F4F6F8] text-xs">
+                                <div className="flex items-center gap-3 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 border-[#F5F5F6] text-xs">
                                     {reward.frameKey && (
-                                        <div className="flex items-center gap-1.5 bg-[#F4F6F8] px-3.5 py-2 rounded-xl text-[#1E1E1E] font-extrabold">
+                                        <div className="flex items-center gap-1.5 bg-[#F5F5F6] px-3.5 py-2 rounded-xl text-[#151515] font-extrabold">
                                             <Award size={14} className="text-cyan-500" />
                                             <span>{reward.frameKey.replace('-', ' ')}</span>
                                         </div>
                                     )}
                                     {!isUnlocked && (
-                                        <span className="text-[#8A919B] font-bold">Locked</span>
+                                        <span className="text-[#858585] font-bold">Locked</span>
                                     )}
                                 </div>
                             </div>

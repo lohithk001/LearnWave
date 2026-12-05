@@ -1,133 +1,231 @@
-import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, User, Loader2, Video, MessageSquare } from 'lucide-react';
-import { format } from 'date-fns';
-import { useRouter } from 'next/navigation';
+'use client'
 
-export function BookedSessions() {
-    const router = useRouter();
-    const [sessions, setSessions] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+import React, { useEffect, useState, useCallback } from 'react'
+import { motion } from 'framer-motion'
+import { Calendar, Clock, MessageCircle, User, Video, XCircle } from 'lucide-react'
+import { format } from 'date-fns'
+import { useRouter } from 'next/navigation'
+import { useAuth } from '@/frontend/contexts/AuthContext'
+import { useToast } from '@/frontend/hooks/use-toast'
 
-    useEffect(() => {
-        const fetchSessions = async () => {
-            try {
-                const response = await fetch('/api/sessions', {
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                });
-                if (response.ok) {
-                    const data = await response.json();
-                    setSessions(data.sessions || []);
-                }
-            } catch (error) {
-                console.error('Error fetching sessions:', error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchSessions();
-    }, []);
+interface BookedSessionItem {
+  id: string
+  mentor: string
+  mentorUserId: string
+  subject: string
+  date: string
+  time: string
+  duration?: number
+  status: string
+  platform?: string
+}
 
-    if (loading) {
-        return (
-            <div className="flex flex-col items-center justify-center py-12">
-                <div className="w-6 h-6 border-2 border-[#DDE3EA] border-t-[#1E1E1E] rounded-full animate-spin mb-3" />
-                <p className="text-[#8A919B] text-sm">Loading your sessions...</p>
-            </div>
-        );
+interface BookedSessionsProps {
+  refreshTrigger?: number
+  onMessageMentor?: (mentorUserId: string) => void
+}
+
+export function BookedSessions({ refreshTrigger = 0, onMessageMentor }: BookedSessionsProps) {
+  const { token } = useAuth()
+  const { toast } = useToast()
+  const router = useRouter()
+  const [sessions, setSessions] = useState<BookedSessionItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
+
+  const fetchSessions = useCallback(async () => {
+    try {
+      const headers: Record<string, string> = {}
+      if (token) headers.Authorization = `Bearer ${token}`
+      const response = await fetch('/api/sessions', {
+        headers,
+        credentials: 'include',
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setSessions(Array.isArray(data.sessions) ? data.sessions : [])
+      }
+    } catch (error) {
+      console.error('Error fetching sessions:', error)
+    } finally {
+      setLoading(false)
     }
+  }, [token])
 
+  useEffect(() => {
+    fetchSessions()
+  }, [fetchSessions, refreshTrigger])
+
+  const handleCancel = async (sessionId: string) => {
+    setCancellingId(sessionId)
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (token) headers.Authorization = `Bearer ${token}`
+
+      const res = await fetch('/api/sessions/cancel', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ sessionId }),
+      })
+
+      if (res.ok) {
+        setSessions((prev) =>
+          prev.map((s) => (s.id === sessionId ? { ...s, status: 'cancelled' } : s))
+        )
+        toast({ title: 'Session Cancelled', description: 'Your booking has been cancelled.' })
+      } else {
+        const data = await res.json().catch(() => ({}))
+        toast({
+          title: 'Could not cancel',
+          description: data.error || 'Please try again.',
+          variant: 'destructive',
+        })
+      }
+    } catch {
+      toast({ title: 'Error', description: 'Network error while cancelling.', variant: 'destructive' })
+    } finally {
+      setCancellingId(null)
+    }
+  }
+
+  const handleOpenChat = async (mentorUserId: string) => {
+    if (onMessageMentor) {
+      onMessageMentor(mentorUserId)
+      return
+    }
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (token) headers.Authorization = `Bearer ${token}`
+      await fetch('/api/messages/init', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ targetUserId: mentorUserId }),
+      })
+      localStorage.setItem('initialChatUserId', mentorUserId)
+      router.push('/student/messages')
+    } catch (e) {
+      console.error(e)
+    }
+  }
+
+  if (loading) {
     return (
-        <div className="space-y-6">
-            <div>
-                <p className="text-[#8A919B] text-xs font-semibold uppercase tracking-[0.2em] mb-1">Schedule</p>
-                <h3 className="text-xl font-extrabold text-[#1E1E1E] tracking-tight">My Sessions</h3>
-                <p className="text-[#8A919B] text-sm mt-1">Manage your upcoming mentorship sessions</p>
-            </div>
+      <div className="space-y-3">
+        {[1, 2].map((n) => (
+          <div
+            key={n}
+            className="h-24 rounded-2xl bg-[#F5F5F6] dark:bg-[#1F2229] animate-pulse"
+          />
+        ))}
+      </div>
+    )
+  }
 
-            {sessions.length === 0 ? (
-                <div className="text-center py-12 bg-white border border-dashed border-[#DDE3EA] rounded-2xl">
-                    <div className="w-14 h-14 bg-[#F4F6F8] rounded-2xl flex items-center justify-center mx-auto mb-3">
-                        <Calendar className="h-6 w-6 text-[#B0B7BF]" />
-                    </div>
-                    <p className="text-sm font-semibold text-[#1E1E1E]">No upcoming sessions</p>
-                    <p className="text-xs text-[#8A919B] mt-1">Book a session with a mentor to get started.</p>
-                </div>
-            ) : (
-                <div className="space-y-3">
-                    {sessions.map((session) => (
-                        <div key={session.id} className="bg-white border border-[#DDE3EA] rounded-2xl p-5 hover:shadow-sm transition-all">
-                            <div className="flex flex-col md:flex-row items-start md:items-center gap-5">
-                                {/* Date chip */}
-                                <div className="flex flex-col items-center justify-center p-4 bg-[#E5F0A0] rounded-2xl min-w-[72px] text-center shrink-0">
-                                    <span className="text-[10px] text-[#1E1E1E] uppercase font-extrabold tracking-widest">
-                                        {format(new Date(session.date), 'MMM')}
-                                    </span>
-                                    <span className="text-2xl font-extrabold text-[#1E1E1E] leading-none">
-                                        {format(new Date(session.date), 'dd')}
-                                    </span>
-                                </div>
-
-                                {/* Info */}
-                                <div className="flex-1 min-w-0">
-                                    <h4 className="text-base font-bold text-[#1E1E1E] mb-1 truncate">{session.subject}</h4>
-                                    <div className="flex flex-wrap items-center gap-4 text-xs text-[#8A919B]">
-                                        <span className="flex items-center gap-1.5">
-                                            <User size={12} />{session.mentor}
-                                        </span>
-                                        <span className="flex items-center gap-1.5">
-                                            <Clock size={12} />{format(new Date(session.time), 'hh:mm a')}
-                                        </span>
-                                        <span className={`flex items-center gap-1.5 font-semibold capitalize ${
-                                            session.status === 'confirmed' ? 'text-[#6BBF8A]' :
-                                            session.status === 'pending' ? 'text-[#C8A840]' : 'text-[#8A919B]'
-                                        }`}>
-                                            {session.status}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {/* Actions */}
-                                <div className="flex items-center gap-2 shrink-0">
-                                    {session.status === 'pending' ? (
-                                        <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#E5F0A0] text-[#1E1E1E]">
-                                            Awaiting Approval
-                                        </span>
-                                    ) : session.status === 'confirmed' ? (
-                                        <button
-                                            className="flex items-center gap-2 bg-[#1E1E1E] hover:bg-[#333] text-white text-xs font-bold h-9 px-4 rounded-xl transition-colors disabled:opacity-30"
-                                            onClick={() => session.platform && session.platform !== 'TBD' && window.open(session.platform, '_blank')}
-                                            disabled={!session.platform || session.platform === 'TBD'}
-                                        >
-                                            <Video size={13} /> Join Meeting
-                                        </button>
-                                    ) : (
-                                        <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#F4F6F8] border border-[#DDE3EA] text-[#8A919B] capitalize">
-                                            {session.status}
-                                        </span>
-                                    )}
-                                    <button
-                                        className="flex items-center gap-2 bg-[#F4F6F8] hover:bg-[#EDF0F4] border border-[#DDE3EA] text-[#1E1E1E] text-xs font-bold h-9 px-3 rounded-xl transition-colors"
-                                        onClick={async () => {
-                                            try {
-                                                const token = localStorage.getItem('token')
-                                                await fetch('/api/messages/init', {
-                                                    method: 'POST',
-                                                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                                                    body: JSON.stringify({ targetUserId: session.mentorUserId })
-                                                })
-                                                localStorage.setItem('initialChatUserId', session.mentorUserId)
-                                                router.push('/student/messages')
-                                            } catch (e) { console.error(e) }
-                                        }}
-                                    >
-                                        <MessageSquare size={13} /> Message
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
+  if (sessions.length === 0) {
+    return (
+      <div className="text-center py-14 bg-white dark:bg-[#16181D] border border-dashed border-[#ECEDEF] dark:border-white/10 rounded-2xl">
+        <div className="w-12 h-12 bg-[#F5F5F6] dark:bg-[#1F2229] rounded-2xl flex items-center justify-center mx-auto mb-3 text-[#858585]">
+          <Calendar size={20} />
         </div>
-    );
+        <p className="text-sm font-bold text-[#151515] dark:text-white">No upcoming sessions</p>
+        <p className="text-xs text-[#858585] mt-1">
+          Pick a mentor and reserve a 1:1 slot to see your schedule here.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {sessions.map((session, idx) => {
+        const statusColor =
+          session.status === 'confirmed'
+            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+            : session.status === 'pending'
+            ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300'
+            : 'bg-[#F5F5F6] text-[#858585] dark:bg-[#1F2229]'
+
+        const canCancel = session.status === 'pending' || session.status === 'confirmed'
+
+        return (
+          <motion.div
+            key={session.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-4 sm:p-5 hover:border-[#2563EB]/30 transition-colors"
+          >
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <div className="flex flex-col items-center justify-center px-4 py-3 bg-[#EFF6FF] dark:bg-[#2563EB]/15 rounded-2xl min-w-[68px] text-center shrink-0">
+                <span className="text-[10px] text-[#2563EB] uppercase font-bold tracking-wider">
+                  {format(new Date(session.date), 'MMM')}
+                </span>
+                <span className="text-xl font-extrabold text-[#151515] dark:text-white leading-tight">
+                  {format(new Date(session.date), 'dd')}
+                </span>
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="text-sm font-bold text-[#151515] dark:text-white truncate">
+                    {session.subject}
+                  </h4>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${statusColor}`}>
+                    {session.status}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-[#858585]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <User size={12} />
+                    {session.mentor}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock size={12} />
+                    {format(new Date(session.time), 'hh:mm a')}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {session.status === 'confirmed' && session.platform && session.platform !== 'TBD' && (
+                  <button
+                    type="button"
+                    onClick={() => window.open(session.platform, '_blank', 'noopener,noreferrer')}
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <Video size={13} />
+                    <span>Join Call</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenChat(session.mentorUserId)}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] text-[#151515] dark:text-white border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <MessageCircle size={13} />
+                  <span>Message</span>
+                </button>
+
+                {canCancel && (
+                  <button
+                    type="button"
+                    disabled={cancellingId === session.id}
+                    onClick={() => handleCancel(session.id)}
+                    aria-label="Cancel session"
+                    className="inline-flex items-center gap-1 h-9 px-3 rounded-xl text-xs font-semibold text-[#858585] hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <XCircle size={14} />
+                    <span>Cancel</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )
+      })}
+    </div>
+  )
 }

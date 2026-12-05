@@ -1,225 +1,311 @@
 'use client'
 
-import React, { useState, useMemo } from 'react'
-import { Dialog, DialogContent } from '@/frontend/components/ui/dialog'
+import React, { useEffect, useMemo, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useAuth } from '@/frontend/contexts/AuthContext'
 import { useToast } from '@/frontend/hooks/use-toast'
-import { Clock, Loader2, ChevronRight, X, Video, Calendar as CalendarIcon } from 'lucide-react'
-import { format, addDays, isSameDay } from 'date-fns'
+import { Calendar as CalendarIcon, ChevronRight, Clock, Loader2, Video, X } from 'lucide-react'
+import { addDays, format, isSameDay } from 'date-fns'
+import { MentorAvatar } from './mentors/MentorAvatar'
+import { MentorSessionTrack } from './mentors/types'
 
 interface BookSessionModalProps {
-    isOpen: boolean
-    onClose: () => void
-    mentor: {
-        id: string
-        mentorId: string
-        name: string
-    } | null
+  isOpen: boolean
+  onClose: () => void
+  onBooked?: () => void
+  selectedTrack?: MentorSessionTrack | null
+  mentor: {
+    id: string
+    mentorId: string
+    name: string
+    avatar?: string | null
+    equippedFrame?: string | null
+    hourlyRate?: number
+    title?: string
+  } | null
 }
 
-export function BookSessionModal({ isOpen, onClose, mentor }: BookSessionModalProps) {
-    const [date, setDate] = useState<Date>(new Date())
-    const [time, setTime] = useState<string>('10:00')
-    const [loading, setLoading] = useState(false)
-    const { toast } = useToast()
+const TIME_SLOTS = [
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+  '18:00',
+]
 
-    const availableDates = useMemo(() => {
-        const dates: Date[] = []
-        let current = new Date()
-        while (dates.length < 14) {
-            if (current.getDay() !== 0) {
-                dates.push(new Date(current))
-            }
-            current = addDays(current, 1)
-        }
-        return dates
-    }, [])
+export function BookSessionModal({
+  isOpen,
+  onClose,
+  onBooked,
+  selectedTrack,
+  mentor,
+}: BookSessionModalProps) {
+  const { token } = useAuth()
+  const { toast } = useToast()
+  const [date, setDate] = useState<Date>(() => new Date())
+  const [time, setTime] = useState<string>('10:00')
+  const [loading, setLoading] = useState(false)
 
-    if (!mentor) return null
-
-    const handleBook = async () => {
-        setLoading(true)
-        try {
-            const [hours, minutes] = time.split(':').map(Number)
-            const scheduledAt = new Date(date)
-            scheduledAt.setHours(hours, minutes, 0, 0)
-
-            const response = await fetch('/api/sessions/book', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                },
-                body: JSON.stringify({
-                    mentorId: mentor.mentorId,
-                    scheduledAt: scheduledAt.toISOString(),
-                    durationMinutes: 60
-                })
-            })
-
-            const data = await response.json()
-
-            if (response.ok) {
-                toast({
-                    title: "Session Booked!",
-                    description: `Successfully scheduled for ${format(scheduledAt, 'PPP p')}.`,
-                })
-                onClose()
-            } else {
-                toast({
-                    title: "Booking Failed",
-                    description: data.error || "Please try again later.",
-                    variant: "destructive"
-                })
-            }
-        } catch (error) {
-            toast({
-                title: "Error",
-                description: "A network error occurred.",
-                variant: "destructive"
-            })
-        } finally {
-            setLoading(false)
-        }
+  useEffect(() => {
+    if (!isOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
     }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isOpen, onClose])
 
-    const timeSlots = [
-        "09:00", "10:00", "11:00", "12:00", "13:00", "14:00",
-        "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"
-    ]
+  const availableDates = useMemo(() => {
+    const dates: Date[] = []
+    let current = new Date()
+    while (dates.length < 14) {
+      if (current.getDay() !== 0) {
+        dates.push(new Date(current))
+      }
+      current = addDays(current, 1)
+    }
+    return dates
+  }, [])
 
-    return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="!max-w-[800px] !w-[800px] p-0 overflow-hidden bg-[#E8EDF3] border-none rounded-[32px] shadow-2xl font-['Urbanist']">
-                <div className="flex h-full w-full">
+  const durationMinutes = selectedTrack?.durationMinutes || 60
+  const sessionPrice = selectedTrack ? selectedTrack.price : mentor?.hourlyRate || 0
 
-                    {/* LEFT PANEL */}
-                    <div className="w-[300px] bg-[#1E1E1E] p-10 text-white flex flex-col justify-between shrink-0 relative overflow-hidden">
-                        {/* Decorative circle */}
-                        <div className="absolute -top-10 -left-10 w-40 h-40 bg-[#D4E4C8] opacity-10 rounded-full blur-3xl"></div>
-                        
-                        <div className="relative z-10">
-                            <span className="bg-white/10 text-[#D4E4C8] border border-white/10 mb-8 inline-block px-4 py-1.5 rounded-full text-[10px] uppercase font-bold tracking-widest">
-                                Mentorship
-                            </span>
-                            <h2 className="text-3xl font-extrabold leading-tight mb-6">{mentor.name}</h2>
-                            <div className="space-y-5">
-                                <div className="flex items-center gap-4 text-sm font-medium text-[#8A919B]">
-                                    <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center">
-                                        <Clock size={16} />
-                                    </div>
-                                    60-min session
-                                </div>
-                                <div className="flex items-center gap-4 text-sm font-medium text-[#8A919B]">
-                                    <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center">
-                                        <Video size={16} />
-                                    </div>
-                                    Video call via LearnWave
-                                </div>
-                            </div>
-                        </div>
+  const handleBook = async () => {
+    if (!mentor) return
+    setLoading(true)
+    try {
+      const [hours, minutes] = time.split(':').map(Number)
+      const scheduledAt = new Date(date)
+      scheduledAt.setHours(hours, minutes, 0, 0)
 
-                        <div className="relative z-10 mt-12 p-6 bg-white/5 rounded-[24px] border border-white/10">
-                            <p className="text-[10px] text-[#8A919B] uppercase font-bold tracking-[0.2em] mb-3">Confirmation</p>
-                            <p className="text-sm font-bold text-white mb-1">{format(date, 'EEEE, MMM d')}</p>
-                            <p className="text-4xl font-black text-[#E5F0A0]">{time}</p>
-                        </div>
-                    </div>
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (token) headers.Authorization = `Bearer ${token}`
 
-                    {/* RIGHT PANEL */}
-                    <div className="w-[500px] p-10 bg-white flex flex-col relative shrink-0">
-                        <button
-                            onClick={onClose}
-                            className="absolute top-6 right-6 p-2 rounded-xl hover:bg-[#F4F6F8] text-[#8A919B] transition-colors z-20"
-                        >
-                            <X size={20} />
-                        </button>
+      const response = await fetch('/api/sessions/book', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          mentorId: mentor.mentorId,
+          scheduledAt: scheduledAt.toISOString(),
+          durationMinutes,
+          ...(selectedTrack?.id ? { mentorSessionId: selectedTrack.id } : {}),
+        }),
+      })
 
-                        <div className="space-y-12 flex-1">
-                            {/* DATE SELECTION */}
-                            <div className="space-y-6">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-xl bg-[#E5F0A0] text-[#1E1E1E] flex items-center justify-center font-bold text-sm">1</div>
-                                    <h3 className="text-sm font-extrabold text-[#1E1E1E] tracking-tight uppercase">Choose Date</h3>
-                                </div>
-                                <div className="flex gap-2 overflow-x-auto pb-4 custom-scrollbar-h">
-                                    {availableDates.map((d) => {
-                                        const isSelected = isSameDay(d, date)
-                                        return (
-                                            <button
-                                                key={d.toISOString()}
-                                                onClick={() => setDate(d)}
-                                                className={`flex flex-col items-center justify-center min-w-[75px] py-4 rounded-2xl transition-all border-2 ${isSelected
-                                                        ? 'bg-[#1E1E1E] text-white border-[#1E1E1E] shadow-xl shadow-black/10'
-                                                        : 'bg-[#F4F6F8] text-[#1E1E1E] border-transparent hover:border-[#DDE3EA]'
-                                                    }`}
-                                            >
-                                                <span className={`text-[9px] font-bold uppercase mb-1 tracking-widest ${isSelected ? 'text-[#8A919B]' : 'text-[#8A919B]'}`}>
-                                                    {format(d, 'EEE')}
-                                                </span>
-                                                <span className="text-2xl font-black leading-none">{format(d, 'd')}</span>
-                                            </button>
-                                        )
-                                    })}
-                                </div>
-                            </div>
+      const data = await response.json().catch(() => ({}))
 
-                            {/* TIME SELECTION */}
-                            <div className="space-y-6">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-xl bg-[#D4E4C8] text-[#1E1E1E] flex items-center justify-center font-bold text-sm">2</div>
-                                    <h3 className="text-sm font-extrabold text-[#1E1E1E] tracking-tight uppercase">Choose Time</h3>
-                                </div>
-                                <div className="grid grid-cols-3 gap-3">
-                                    {timeSlots.map((slot) => (
-                                        <button
-                                            key={slot}
-                                            onClick={() => setTime(slot)}
-                                            className={`h-12 rounded-2xl transition-all font-bold text-xs border-2 ${time === slot
-                                                    ? 'bg-[#E5F0A0] text-[#1E1E1E] border-[#E5F0A0] shadow-lg shadow-[#E5F0A0]/20'
-                                                    : 'bg-[#F4F6F8] text-[#1E1E1E] border-transparent hover:border-[#DDE3EA]'
-                                                }`}
-                                        >
-                                            {slot}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
+      if (response.ok) {
+        toast({
+          title: 'Session Booked',
+          description: `Scheduled with ${mentor.name} for ${format(scheduledAt, 'PPP p')}.`,
+        })
+        onBooked?.()
+        onClose()
+      } else {
+        toast({
+          title: 'Booking Failed',
+          description: data.error || 'Please try again.',
+          variant: 'destructive',
+        })
+      }
+    } catch {
+      toast({
+        title: 'Network Error',
+        description: 'Could not complete booking. Please retry.',
+        variant: 'destructive',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
 
-                        {/* ACTION AREA */}
-                        <div className="mt-auto pt-8 border-t border-[#DDE3EA] flex flex-col gap-4">
-                            <button
-                                onClick={handleBook}
-                                disabled={loading}
-                                className="w-full h-14 bg-[#1E1E1E] hover:bg-[#333] text-white rounded-[24px] shadow-2xl transition-all font-extrabold text-lg group flex items-center justify-center gap-3 disabled:opacity-50"
-                            >
-                                {loading ? (
-                                    <Loader2 className="h-5 w-5 animate-spin" />
-                                ) : (
-                                    <>
-                                        Confirm Booking
-                                        <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
-                                    </>
-                                )}
-                            </button>
-                            <div className="flex items-center justify-center gap-2 text-[11px] text-[#8A919B] font-bold">
-                                <CalendarIcon size={12} />
-                                Auto-syncs with your student calendar
-                            </div>
-                        </div>
-                    </div>
+  return (
+    <AnimatePresence>
+      {isOpen && mentor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+          {/* Backdrop */}
+          <motion.div
+            key="book-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/40 backdrop-blur-[3px]"
+          />
+
+          {/* Centered Modal */}
+          <motion.div
+            key={`book-modal-${mentor.id}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Book mentorship session with ${mentor.name}`}
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+            className="relative z-10 w-full max-w-[740px] max-h-[90vh] bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-[24px] shadow-2xl overflow-y-auto overflow-x-hidden flex flex-col md:flex-row"
+          >
+            {/* Left Mentor Summary Sidebar */}
+            <div className="md:w-[250px] bg-[#F8F9FA] dark:bg-[#121419] border-b md:border-b-0 md:border-r border-[#ECEDEF] dark:border-white/10 p-6 flex flex-col justify-between shrink-0 gap-5">
+              <div className="space-y-4">
+                <span className="inline-block px-2.5 py-1 rounded-full bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[10px] font-bold uppercase tracking-wider text-[#2563EB]">
+                  1:1 Mentorship
+                </span>
+
+                <div className="flex items-center gap-3">
+                  <MentorAvatar
+                    name={mentor.name}
+                    avatar={mentor.avatar}
+                    frameKey={mentor.equippedFrame}
+                    sizeClass="w-11 h-11 rounded-xl"
+                    textClass="text-sm"
+                    compact
+                  />
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold text-[#151515] dark:text-white leading-tight truncate">
+                      {mentor.name}
+                    </h2>
+                    <p className="text-[11px] text-[#858585] truncate mt-0.5">
+                      {selectedTrack?.title || mentor.title || 'Academic Guidance'}
+                    </p>
+                  </div>
                 </div>
 
-                <style jsx global>{`
-                    .custom-scrollbar-h::-webkit-scrollbar {
-                        height: 4px;
-                    }
-                    .custom-scrollbar-h::-webkit-scrollbar-thumb {
-                        background: #DDE3EA;
-                        border-radius: 10px;
-                    }
-                `}</style>
-            </DialogContent>
-        </Dialog>
-    )
+                <div className="space-y-2.5 pt-2 text-xs text-[#858585]">
+                  <div className="flex items-center gap-2">
+                    <Clock size={14} className="text-[#2563EB] shrink-0" />
+                    <span>{durationMinutes}-minute live session</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Video size={14} className="text-[#2563EB] shrink-0" />
+                    <span>Video link shared upon confirm</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-4 space-y-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#858585]">
+                  Selected Slot
+                </p>
+                <p className="text-xs font-semibold text-[#151515] dark:text-white">
+                  {format(date, 'EEEE, MMM d')}
+                </p>
+                <div className="flex items-baseline justify-between pt-1">
+                  <span className="text-2xl font-extrabold text-[#151515] dark:text-white">
+                    {time}
+                  </span>
+                  <span className="text-xs font-bold text-[#2563EB]">
+                    {sessionPrice > 0 ? `₹${sessionPrice}` : 'Free'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Date & Time Picker */}
+            <div className="flex-1 min-w-0 p-6 flex flex-col justify-between gap-6 relative">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close booking dialog"
+                className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] text-[#858585] hover:text-[#151515] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+
+              <div className="space-y-5 min-w-0">
+                <div className="space-y-2.5 min-w-0">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#858585]">
+                    1. Select Date
+                  </h3>
+                  <div className="grid grid-cols-5 sm:grid-cols-7 gap-1.5">
+                    {availableDates.slice(0, 7).map((d) => {
+                      const selected = isSameDay(d, date)
+                      return (
+                        <motion.button
+                          whileTap={{ scale: 0.95 }}
+                          key={d.toISOString()}
+                          type="button"
+                          onClick={() => setDate(d)}
+                          className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-colors cursor-pointer ${
+                            selected
+                              ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-[0_4px_12px_rgba(37,99,235,0.28)]'
+                              : 'bg-[#F5F5F6] dark:bg-[#1F2229] text-[#151515] dark:text-white border-[#ECEDEF] dark:border-white/10 hover:border-[#2563EB]/40'
+                          }`}
+                        >
+                          <span
+                            className={`text-[9px] font-semibold uppercase ${
+                              selected ? 'text-white/85' : 'text-[#858585]'
+                            }`}
+                          >
+                            {format(d, 'EEE')}
+                          </span>
+                          <span className="text-base font-bold leading-tight mt-0.5">
+                            {format(d, 'd')}
+                          </span>
+                        </motion.button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#858585]">
+                    2. Select Time
+                  </h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    {TIME_SLOTS.map((slot) => {
+                      const selected = time === slot
+                      return (
+                        <motion.button
+                          whileTap={{ scale: 0.97 }}
+                          key={slot}
+                          type="button"
+                          onClick={() => setTime(slot)}
+                          className={`h-10 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                            selected
+                              ? 'bg-[#151515] dark:bg-white text-white dark:text-[#151515] border-[#151515] dark:border-white'
+                              : 'bg-[#F5F5F6] dark:bg-[#1F2229] text-[#151515] dark:text-white border-[#ECEDEF] dark:border-white/10 hover:border-[#2563EB]/40'
+                          }`}
+                        >
+                          {slot}
+                        </motion.button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-[#ECEDEF] dark:border-white/10 space-y-2">
+                <button
+                  type="button"
+                  onClick={handleBook}
+                  disabled={loading}
+                  className="w-full h-11 rounded-xl bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] dark:hover:bg-[#2563EB] dark:hover:text-white text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <span>Confirm Booking</span>
+                      <ChevronRight size={16} />
+                    </>
+                  )}
+                </button>
+                <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#858585]">
+                  <CalendarIcon size={12} />
+                  A direct chat room is created automatically on booking
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  )
 }

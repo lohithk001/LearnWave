@@ -1,25 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { v4 as uuidv4 } from 'uuid'
 import { db } from '@/backend/lib/db'
-import { getTokenFromRequest, verifyToken } from '@/backend/lib/auth'
+import { isAdminRole, requireAdminSession } from '@/backend/lib/auth'
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify admin authentication
-    const token = getTokenFromRequest(request)
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'ADMIN') {
-      return NextResponse.json(
-        { error: 'Forbidden - Admin access required' },
-        { status: 403 }
-      )
-    }
+    const authResult = await requireAdminSession(request)
+    if (authResult.error) return authResult.error
 
     const body = await request.json()
     const { mentorId, action } = body
@@ -31,45 +18,96 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check if user exists and is a mentor
-    const mentor = await db.users.findUnique({
+    // Support lookup by either user.id (default from admin UI) or mentors.id
+    let targetUser = await db.users.findUnique({
       where: { id: mentorId },
-      include: {
-        mentors: true
-      }
+      include: { mentors: true },
     })
 
-    if (!mentor || mentor.role !== 'MENTOR') {
+    if (!targetUser) {
+      const mentorById = await db.mentors.findUnique({
+        where: { id: mentorId },
+        include: {
+          users: {
+            include: { mentors: true },
+          },
+        },
+      })
+      targetUser = mentorById?.users || null
+    }
+
+    if (!targetUser || (!targetUser.mentors && targetUser.role !== 'MENTOR')) {
       return NextResponse.json(
-        { error: 'Mentor not found' },
+        { error: 'Mentor applicant not found' },
         { status: 404 }
       )
     }
 
-    if (!mentor.mentors) {
-      return NextResponse.json(
-        { error: 'Mentor profile not found' },
-        { status: 404 }
-      )
-    }
+    const isApprove = action === 'approve'
+    const nextRole = isAdminRole(targetUser.role)
+      ? targetUser.role
+      : isApprove
+        ? 'MENTOR'
+        : 'STUDENT'
 
-    // Update mentor approval status
-    const updatedMentor = await db.mentors.update({
-      where: { user_id: mentorId },
-      data: {
-        approved: action === 'approve',
-        approved_at: action === 'approve' ? new Date() : null
+    const updatedMentor = await db.$transaction(async (tx) => {
+      const mentorRecord = targetUser.mentors
+        ? await tx.mentors.update({
+            where: { user_id: targetUser.id },
+            data: {
+              approved: isApprove,
+              approved_at: isApprove ? new Date() : null,
+              approval_notes: isApprove ? null : 'REJECTED',
+              updated_at: new Date(),
+            },
+          })
+        : await tx.mentors.create({
+            data: {
+              id: uuidv4(),
+              user_id: targetUser.id,
+              approved: isApprove,
+              approved_at: isApprove ? new Date() : null,
+              approval_notes: isApprove ? null : 'REJECTED',
+              hourly_rate: 0,
+              updated_at: new Date(),
+            },
+          })
+
+      if (targetUser.role !== nextRole) {
+        await tx.users.update({
+          where: { id: targetUser.id },
+          data: {
+            role: nextRole,
+            updated_at: new Date(),
+          },
+        })
       }
+
+      await tx.notification.create({
+        data: {
+          user_id: targetUser.id,
+          message: isApprove
+            ? 'Your mentor application has been approved. Sign in again to open your Mentor Portal.'
+            : 'Your mentor application or mentor access has been declined by an administrator.',
+          type: isApprove ? 'SUCCESS' : 'WARNING',
+        },
+      })
+
+      return mentorRecord
     })
 
     return NextResponse.json({
       success: true,
-      message: `Mentor ${action}d successfully`,
+      message: isApprove
+        ? 'Mentor approved successfully'
+        : 'Mentor rejected successfully',
       mentor: {
-        id: mentor.id,
-        email: mentor.email,
-        approved: updatedMentor.approved
-      }
+        id: targetUser.id,
+        email: targetUser.email,
+        role: nextRole,
+        approved: updatedMentor.approved,
+        approvalNotes: updatedMentor.approval_notes,
+      },
     })
 
   } catch (error) {

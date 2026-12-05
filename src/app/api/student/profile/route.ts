@@ -17,14 +17,13 @@ export async function PUT(req: NextRequest) {
         }
         const userId = decoded.userId;
 
-        const { name, email, phone, avatarUrl, university, college } = await req.json();
+        const { name = '', email, phone, avatarUrl, university, college, branch, semester } = await req.json();
 
         // Split name into first and last name
-        const [firstName = '', ...lastNameParts] = name.split(' ');
+        const [firstName = '', ...lastNameParts] = String(name).trim().split(' ');
         const lastName = lastNameParts.join(' ');
+        const parsedSemester = semester !== undefined && semester !== '' ? Number(semester) : undefined;
 
-        // Update user and user profile
-        // We update email on users table and name/phone on user_profiles table
         const updatedUser = await db.users.update({
             where: { id: userId },
             data: {
@@ -37,14 +36,18 @@ export async function PUT(req: NextRequest) {
                             phone: phone || null,
                             university: university || null,
                             college: college || null,
+                            ...(branch !== undefined && { branch: branch || null }),
+                            ...(parsedSemester && !Number.isNaN(parsedSemester) && { semester: parsedSemester }),
                             ...(avatarUrl !== undefined && { avatar_url: avatarUrl }),
                         },
                         update: {
-                            first_name: firstName,
-                            last_name: lastName,
+                            ...(firstName && { first_name: firstName }),
+                            ...(name && { last_name: lastName }),
                             phone: phone || null,
                             university: university || null,
                             college: college || null,
+                            ...(branch !== undefined && { branch: branch || null }),
+                            ...(parsedSemester && !Number.isNaN(parsedSemester) && { semester: parsedSemester }),
                             ...(avatarUrl !== undefined && { avatar_url: avatarUrl }),
                         }
                     }
@@ -71,6 +74,8 @@ export async function PUT(req: NextRequest) {
                 phone: updatedUser.user_profiles?.phone,
                 usn: updatedUser.usn,
                 role: updatedUser.role,
+                branch: updatedUser.user_profiles?.branch || null,
+                semester: updatedUser.user_profiles?.semester || null,
                 university: updatedUser.user_profiles?.university || null,
                 college: updatedUser.user_profiles?.college || null,
                 avatarUrl: sanitizedAvatarUrl

@@ -60,7 +60,11 @@ export async function GET(request: NextRequest) {
                     }
                 },
                 include: {
-                    user_profiles: true
+                    user_profiles: true,
+                    user_cosmetics: {
+                        where: { equipped: true, cosmetics: { type: 'FRAME' as const } },
+                        include: { cosmetics: { select: { key: true } } }
+                    }
                 }
             })
 
@@ -73,7 +77,8 @@ export async function GET(request: NextRequest) {
                 users: otherParticipants.map(u => ({
                     id: u.id,
                     name: u.user_profiles ? `${u.user_profiles.first_name} ${u.user_profiles.last_name}` : u.email,
-                    avatar: u.user_profiles?.avatar_url || null
+                    avatar: u.user_profiles?.avatar_url || null,
+                    equippedFrame: u.user_cosmetics?.[0]?.cosmetics?.key || null
                 }))
             }
         }))

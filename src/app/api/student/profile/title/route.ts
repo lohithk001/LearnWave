@@ -1,23 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth'
+import { getAuthenticatedSession } from '@/backend/lib/auth'
 import { db } from '@/backend/lib/db'
 import { LEVEL_REWARDS } from '@/frontend/lib/level-rewards'
 
 export async function PATCH(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-    if (!token) {
+    const session = await getAuthenticatedSession(request)
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const decoded = await verifyToken(token)
-    if (!decoded) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
     }
 
     const { title } = await request.json()
     const progress = await db.user_progress.findUnique({
-      where: { user_id: decoded.userId }
+      where: { user_id: session.userId },
     })
 
     const allowed = LEVEL_REWARDS.some(
@@ -29,8 +24,8 @@ export async function PATCH(request: NextRequest) {
     }
 
     await db.user_profiles.update({
-      where: { user_id: decoded.userId },
-      data: { equipped_title: title }
+      where: { user_id: session.userId },
+      data: { equipped_title: title },
     })
 
     return NextResponse.json({ success: true })

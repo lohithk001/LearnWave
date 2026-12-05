@@ -1,15 +1,24 @@
 import type { Metadata } from "next";
-import { Urbanist } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
 import "@/frontend/styles/globals.css";
 import { Toaster } from "@/frontend/components/ui/sonner";
 import { AuthProvider } from "@/frontend/contexts/AuthContext";
 import { UIProvider } from "@/frontend/contexts/UIContext";
 import { Analytics } from "@vercel/analytics/next";
 
-const urbanist = Urbanist({
-  variable: "--font-urbanist",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -18,7 +27,9 @@ export const metadata: Metadata = {
   keywords: ["LearnWave", "VTU", "AI Learning", "Education", "Students", "Mentorship", "Academic Platform"],
   authors: [{ name: "LearnWave Team" }],
   icons: {
-    icon: "/logo.png",
+    icon: "/icon.png",
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
   },
   openGraph: {
     title: "LearnWave - AI-Powered Academic Platform",
@@ -40,20 +51,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        suppressHydrationWarning
-        className={`${urbanist.variable} font-sans antialiased bg-background text-foreground`}
-        style={{ fontFamily: 'var(--font-urbanist), sans-serif' }}
-      >
-        <AuthProvider>
-          <UIProvider>
-            {children}
-            <Toaster />
-            <Analytics />
-          </UIProvider>
-        </AuthProvider>
-      </body>
-    </html>
+    <ClerkProvider
+      signInUrl="/auth/login"
+      signUpUrl="/auth/register"
+      signInFallbackRedirectUrl="/auth/post-login"
+      signUpFallbackRedirectUrl="/auth/post-login"
+      afterSignOutUrl="/"
+    >
+      <html lang="en" suppressHydrationWarning>
+        <body
+          suppressHydrationWarning
+          className={`${plusJakarta.variable} ${jetbrainsMono.variable} font-sans antialiased bg-background text-foreground`}
+        >
+          <AuthProvider>
+            <UIProvider>
+              {children}
+              <Toaster />
+              <Analytics />
+            </UIProvider>
+          </AuthProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }

@@ -1,19 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/backend/lib/db'
-import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth'
+import { requireAdminSession } from '@/backend/lib/auth'
 import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
 
 // ✅ GET /api/admin/resources
 export async function GET(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-    if (!token)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'ADMIN')
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const authResult = await requireAdminSession(request)
+    if (authResult.error) return authResult.error
 
     const { searchParams } = new URL(request.url)
     const search = searchParams.get('search')
@@ -72,13 +67,8 @@ export async function GET(request: NextRequest) {
 // ✅ POST /api/admin/resources
 export async function POST(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-    if (!token)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'ADMIN')
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const authResult = await requireAdminSession(request)
+    if (authResult.error) return authResult.error
 
     const formData = await request.formData()
     const title = formData.get('title') as string
@@ -129,7 +119,7 @@ export async function POST(request: NextRequest) {
         fileName: file.name,
         fileUrl: `/api/uploads/resources/${fileName}`,
         fileSize: file.size,
-        uploaded_by: decoded.userId,
+        uploaded_by: authResult.session.userId,
         is_approved: true, // Admin uploads are auto-approved (verified batch)
         is_library,
         scheme: is_library ? null : (scheme || '2025'),
@@ -180,13 +170,8 @@ export async function POST(request: NextRequest) {
 // ✅ DELETE /api/admin/resources
 export async function DELETE(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-    if (!token)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'ADMIN')
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const authResult = await requireAdminSession(request)
+    if (authResult.error) return authResult.error
 
     const { searchParams } = new URL(request.url)
     const resourceId = searchParams.get('id')
@@ -221,13 +206,8 @@ export async function DELETE(request: NextRequest) {
 // Approve or reject resources
 export async function PATCH(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-    if (!token)
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'ADMIN')
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    const authResult = await requireAdminSession(request)
+    if (authResult.error) return authResult.error
 
     const body = await request.json()
     const { resourceId, approved, isPublic } = body

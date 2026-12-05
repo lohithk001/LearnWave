@@ -44,7 +44,11 @@ export async function POST(request: NextRequest) {
             include: {
                 users: {
                     include: {
-                        user_profiles: true
+                        user_profiles: true,
+                        user_cosmetics: {
+                            where: { equipped: true, cosmetics: { type: 'FRAME' as const } },
+                            include: { cosmetics: { select: { key: true } } }
+                        }
                     }
                 }
             }
@@ -59,7 +63,8 @@ export async function POST(request: NextRequest) {
                 name: message.users.user_profiles
                     ? `${message.users.user_profiles.first_name} ${message.users.user_profiles.last_name}`
                     : message.users.email,
-                avatar: message.users.user_profiles?.avatar_url || null
+                avatar: message.users.user_profiles?.avatar_url || null,
+                equippedFrame: message.users.user_cosmetics?.[0]?.cosmetics?.key || null
             }
         }
 

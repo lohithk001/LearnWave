@@ -2,6 +2,36 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/backend/lib/db';
 import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth';
 
+export async function GET(req: NextRequest) {
+    try {
+        const token = getTokenFromRequest(req);
+        if (!token) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const decoded = await verifyToken(token);
+        if (!decoded) {
+            return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+        }
+
+        const settings = await db.user_settings.findUnique({
+            where: { user_id: decoded.userId }
+        });
+
+        return NextResponse.json({
+            settings: {
+                emailNotifs: settings?.email_notifications ?? true,
+                pushNotifs: settings?.push_notifications ?? false,
+                announcementNotifs: settings?.announcement_notifications ?? true,
+                assignmentNotifs: settings?.assignment_notifications ?? true,
+            }
+        });
+    } catch (error) {
+        console.error('Fetch notification settings error:', error);
+        return NextResponse.json({ error: 'Failed to load settings' }, { status: 500 });
+    }
+}
+
 export async function PUT(req: NextRequest) {
     try {
         const token = getTokenFromRequest(req);

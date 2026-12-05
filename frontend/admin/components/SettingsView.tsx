@@ -1,268 +1,345 @@
-import { useState, useEffect } from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/frontend/components/ui/card'
-import { Button } from '@/frontend/components/ui/button'
-import { Badge } from '@/frontend/components/ui/badge'
-import { Input } from '@/frontend/components/ui/input'
-import { Textarea } from '@/frontend/components/ui/textarea'
-import { Switch } from '@/frontend/components/ui/switch'
+'use client'
+
+import React, { useCallback, useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Loader2, RefreshCw } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '@/frontend/contexts/AuthContext'
-import { useToast } from '@/frontend/hooks/use-toast'
-import { 
-  Globe,
-  Mail,
-  CreditCard,
-  Shield,
-  Zap,
-  RefreshCw,
-  Save,
-  Users,
-  Bell,
-  Database,
-  Star,
-  Megaphone
-} from 'lucide-react'
+import { buildAdminHeaders } from '@/frontend/admin/lib/admin-fetch'
+
+type SettingsSection = 'general' | 'features'
+
+const TABS: Array<{ id: SettingsSection; label: string }> = [
+  { id: 'general', label: 'General & Maintenance' },
+  { id: 'features', label: 'Feature Controls' },
+]
+
+const inputCls =
+  'w-full h-9.5 px-3 rounded-lg bg-white dark:bg-[#16181D] border border-[#E4E4E7] dark:border-white/15 text-[13px] text-[#151515] dark:text-white placeholder:text-[#A1A1AA] shadow-[0_1px_2px_rgba(0,0,0,0.02)] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 transition-all'
 
 export function SettingsView() {
-  const { user } = useAuth()
-  const { toast } = useToast()
-  const [loading, setLoading] = useState(false)
+  const { user, token } = useAuth()
+  const [activeTab, setActiveTab] = useState<SettingsSection>('general')
+  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState<string | null>(null)
-  
-  const [settings, setSettings] = useState<any>({
-    general: {
-      platformName: 'LearnWave',
-      platformDescription: 'AI-Powered Academic Support Platform',
-      contactEmail: 'support@learnwave.com',
-      supportPhone: '+91 8012345678',
-      maintenanceMode: false,
-      studentMaintenanceMode: false,
-      mentorMaintenanceMode: false,
-      adminMaintenanceMode: false,
-      maintenanceMessage: 'Platform is under maintenance.'
-    },
-    email: {
-      smtpHost: '',
-      smtpPort: 587,
-      smtpUser: '',
-      smtpPassword: '',
-      emailFrom: 'noreply@learnwave.com',
-      emailNotifications: true
-    },
-    payment: {
-      razorpayKeyId: '',
-      razorpayKeySecret: '',
-      paymentEnabled: true,
-      mentorCommission: 10,
-      minimumSessionAmount: 100
-    },
-    security: {
-      sessionTimeout: 24,
-      maxLoginAttempts: 5,
-      passwordMinLength: 8,
-      twoFactorAuth: false
-    },
-    features: {
-      aiAssistantEnabled: true,
-      forumEnabled: true,
-      resourcesEnabled: true,
-      mentorshipEnabled: true,
-      announcementsEnabled: true
-    }
+
+  const [general, setGeneral] = useState({
+    platformName: 'LearnWave',
+    platformDescription: 'AI-Powered Academic Platform for VTU Students',
+    maintenanceMode: false,
+    studentMaintenanceMode: false,
+    mentorMaintenanceMode: false,
+    adminMaintenanceMode: false,
   })
 
-  const fetchSettings = async () => {
+  const [features, setFeatures] = useState({
+    aiAssistantEnabled: true,
+    forumEnabled: true,
+    resourcesEnabled: true,
+    mentorshipEnabled: true,
+    announcementsEnabled: true,
+  })
+
+  const fetchSettings = useCallback(async () => {
     setLoading(true)
     try {
-      const token = localStorage.getItem('token')
-      const response = await fetch('/api/admin/settings', {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const res = await fetch('/api/admin/settings', {
+        headers: buildAdminHeaders(token),
+        credentials: 'include',
       })
-      if (response.ok) {
-        const data = await response.json()
-        setSettings(data.settings || settings)
+      if (!res.ok) throw new Error('Could not fetch settings.')
+      const data = await res.json()
+      if (data?.settings?.general) {
+        setGeneral((prev) => ({ ...prev, ...data.settings.general }))
       }
-    } catch (error) {
-      console.error(error)
+      if (data?.settings?.features) {
+        setFeatures((prev) => ({ ...prev, ...data.settings.features }))
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load settings')
     } finally {
       setLoading(false)
     }
-  }
+  }, [token])
 
-  const saveSettings = async (category: string) => {
+  useEffect(() => {
+    if (user) fetchSettings()
+  }, [user, fetchSettings])
+
+  const handleSaveCategory = async (category: SettingsSection) => {
     setSaving(category)
     try {
-      const token = localStorage.getItem('token')
-      const response = await fetch('/api/admin/settings', {
+      const payload = category === 'general' ? general : features
+      const res = await fetch('/api/admin/settings', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ category, settings: settings[category] })
+        headers: buildAdminHeaders(token, true),
+        credentials: 'include',
+        body: JSON.stringify({ category, settings: payload }),
       })
-
-      if (response.ok) {
-        toast({ title: "Success", description: `${category} settings saved` })
-      } else {
-        toast({ title: "Error", description: "Failed to save settings", variant: "destructive" })
-      }
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to save settings", variant: "destructive" })
+      if (!res.ok) throw new Error('Could not save settings.')
+      toast.success(
+        category === 'general'
+          ? 'Platform configuration saved'
+          : 'Feature toggles updated cleanly'
+      )
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Save failed')
     } finally {
       setSaving(null)
     }
   }
 
-  const updateSetting = (category: string, key: string, value: any) => {
-    setSettings((prev: any) => ({
-      ...prev,
-      [category]: { ...prev[category], [key]: value }
-    }))
-  }
-
-  useEffect(() => {
-    if (user) fetchSettings()
-  }, [user])
-
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center">
+    <div className="max-w-2xl mx-auto pb-8">
+      {/* Header matching single-column Settings system */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5">
         <div>
-          <h1 className="text-4xl font-bold text-[#42413b] dark:text-[#f4f4f0] tracking-tight">Platform Settings</h1>
-          <p className="text-[#a9a29e] mt-1 text-lg">Configure system preferences</p>
+          <h1 className="text-xl font-bold tracking-tight text-[#151515] dark:text-white">
+            Platform Settings
+          </h1>
+          <p className="text-[13px] text-[#71717A] mt-0.5">
+            Control global branding, maintenance locks, and active portal features
+          </p>
         </div>
-        <Button 
-          onClick={fetchSettings} 
-          variant="outline" 
-          className="border-[#dfd3c3] dark:border-[#42413b] text-[#42413b] dark:text-[#f4f4f0] bg-transparent hover:bg-[#f4f4f0] dark:hover:bg-[#1c1b19]"
+
+        <button
+          type="button"
+          onClick={fetchSettings}
+          disabled={loading}
+          className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[#71717A] hover:text-[#151515] dark:hover:text-white transition-colors cursor-pointer"
         >
-          <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </Button>
+          <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+          <span>Reload</span>
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* General Settings */}
-        <Card className="bg-[#ffffff] dark:bg-[#2a2826] border-[#dfd3c3] dark:border-[#42413b] shadow-sm rounded-2xl">
-          <CardHeader className="border-b border-[#dfd3c3] dark:border-[#42413b] bg-gray-50/50 dark:bg-black/10">
-            <CardTitle className="text-[#42413b] dark:text-[#f4f4f0] flex items-center gap-2">
-              <Globe className="w-5 h-5 text-[#c8ced8]" /> General Settings
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 space-y-4">
-            <div className="space-y-4">
-              <div>
-                <label className="text-[#a9a29e] text-xs font-semibold uppercase tracking-wider block mb-1">Platform Name</label>
-                <Input
-                  value={settings.general.platformName}
-                  onChange={(e) => updateSetting('general', 'platformName', e.target.value)}
-                  className="bg-[#f4f4f0] dark:bg-[#1c1b19] border-[#dfd3c3] dark:border-[#42413b] focus-visible:ring-[#c8ced8] text-[#42413b] dark:text-[#f4f4f0] rounded-xl"
+      {/* Horizontal Underline Tabs */}
+      <div className="flex items-center gap-6 border-b border-[#ECEDEF] dark:border-white/10 mb-6">
+        {TABS.map((tab) => {
+          const active = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative pb-3 text-[13px] transition-colors cursor-pointer ${
+                active
+                  ? 'font-semibold text-[#151515] dark:text-white'
+                  : 'font-medium text-[#71717A] hover:text-[#151515] dark:hover:text-white'
+              }`}
+            >
+              {tab.label}
+              {active && (
+                <motion.span
+                  layoutId="admin-settings-underline"
+                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                  className="absolute left-0 right-0 -bottom-px h-[2px] bg-[#151515] dark:bg-white rounded-full"
                 />
-              </div>
-              <div>
-                <label className="text-[#a9a29e] text-xs font-semibold uppercase tracking-wider block mb-1">Description</label>
-                <Textarea
-                  value={settings.general.platformDescription}
-                  onChange={(e) => updateSetting('general', 'platformDescription', e.target.value)}
-                  className="bg-[#f4f4f0] dark:bg-[#1c1b19] border-[#dfd3c3] dark:border-[#42413b] focus-visible:ring-[#c8ced8] text-[#42413b] dark:text-[#f4f4f0] rounded-xl min-h-[80px]"
-                />
-              </div>
-              <div className="flex items-center justify-between p-4 bg-[#f4f4f0] dark:bg-[#1c1b19] rounded-xl border border-[#dfd3c3] dark:border-[#42413b]">
-                <div>
-                  <p className="text-[#42413b] dark:text-[#f4f4f0] font-medium">General Maintenance Mode</p>
-                  <p className="text-[#a9a29e] text-sm">Disable platform access for all non-admin users</p>
-                </div>
-                <Switch
-                  checked={settings.general.maintenanceMode}
-                  onCheckedChange={(checked) => updateSetting('general', 'maintenanceMode', checked)}
-                />
-              </div>
-              <div className="flex items-center justify-between p-4 bg-[#f4f4f0] dark:bg-[#1c1b19] rounded-xl border border-[#dfd3c3] dark:border-[#42413b]">
-                <div>
-                  <p className="text-[#42413b] dark:text-[#f4f4f0] font-medium">Student Portal Maintenance Mode</p>
-                  <p className="text-[#a9a29e] text-sm">Restrict access specifically for the student portal</p>
-                </div>
-                <Switch
-                  checked={settings.general.studentMaintenanceMode}
-                  onCheckedChange={(checked) => updateSetting('general', 'studentMaintenanceMode', checked)}
-                />
-              </div>
-              <div className="flex items-center justify-between p-4 bg-[#f4f4f0] dark:bg-[#1c1b19] rounded-xl border border-[#dfd3c3] dark:border-[#42413b]">
-                <div>
-                  <p className="text-[#42413b] dark:text-[#f4f4f0] font-medium">Mentor Portal Maintenance Mode</p>
-                  <p className="text-[#a9a29e] text-sm">Restrict access specifically for the mentor portal</p>
-                </div>
-                <Switch
-                  checked={settings.general.mentorMaintenanceMode}
-                  onCheckedChange={(checked) => updateSetting('general', 'mentorMaintenanceMode', checked)}
-                />
-              </div>
-              <div className="flex items-center justify-between p-4 bg-[#f4f4f0] dark:bg-[#1c1b19] rounded-xl border border-[#dfd3c3] dark:border-[#42413b]">
-                <div>
-                  <p className="text-[#42413b] dark:text-[#f4f4f0] font-medium">Admin Portal Maintenance Mode</p>
-                  <p className="text-[#a9a29e] text-sm">Restrict admin portal access (Requires secret bypass parameter in URL to override)</p>
-                </div>
-                <Switch
-                  checked={settings.general.adminMaintenanceMode}
-                  onCheckedChange={(checked) => updateSetting('general', 'adminMaintenanceMode', checked)}
-                />
-              </div>
-            </div>
-            <div className="flex justify-end pt-4">
-              <Button
-                onClick={() => saveSettings('general')}
-                disabled={saving === 'general'}
-                className="bg-[#c8ced8] hover:bg-[#b5bcc7] text-[#42413b] shadow-sm transform hover:-translate-y-0.5 transition-all active:translate-y-0 dark:bg-[#c8ced8]/90 dark:hover:bg-[#c8ced8]"
-              >
-                {saving === 'general' ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                Save Changes
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+              )}
+            </button>
+          )
+        })}
+      </div>
 
-        {/* Feature Toggles */}
-        <Card className="bg-[#ffffff] dark:bg-[#2a2826] border-[#dfd3c3] dark:border-[#42413b] shadow-sm rounded-2xl">
-          <CardHeader className="border-b border-[#dfd3c3] dark:border-[#42413b] bg-gray-50/50 dark:bg-black/10">
-            <CardTitle className="text-[#42413b] dark:text-[#f4f4f0] flex items-center gap-2">
-              <Zap className="w-5 h-5 text-[#c8ced8]" /> Features
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 space-y-4">
-            <div className="space-y-3">
+      {/* Single-Column Body */}
+      <AnimatePresence mode="wait">
+        {activeTab === 'general' && (
+          <motion.form
+            key="admin-general"
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleSaveCategory('general')
+            }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="divide-y divide-[#ECEDEF] dark:divide-white/10"
+          >
+            <div className="pb-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#52525B] dark:text-slate-300">
+                  Platform name
+                </label>
+                <input
+                  type="text"
+                  value={general.platformName}
+                  onChange={(e) => setGeneral({ ...general, platformName: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#52525B] dark:text-slate-300">
+                  Tagline / Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={general.platformDescription}
+                  onChange={(e) =>
+                    setGeneral({ ...general, platformDescription: e.target.value })
+                  }
+                  className="w-full p-3 rounded-lg bg-white dark:bg-[#16181D] border border-[#E4E4E7] dark:border-white/15 text-[13px] text-[#151515] dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.02)] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 resize-none"
+                />
+              </div>
+            </div>
+
+            <div className="divide-y divide-[#ECEDEF] dark:divide-white/10">
               {[
-                { id: 'aiAssistantEnabled', label: 'AI Assistant', icon: <Bell className="w-4 h-4" /> },
-                { id: 'forumEnabled', label: 'Forum', icon: <Users className="w-4 h-4" /> },
-                { id: 'resourcesEnabled', label: 'Resources', icon: <Database className="w-4 h-4" /> },
-                { id: 'mentorshipEnabled', label: 'Mentorship', icon: <Star className="w-4 h-4" /> },
-                { id: 'announcementsEnabled', label: 'Announcements', icon: <Megaphone className="w-4 h-4" /> }
-              ].map(feat => (
-                <div key={feat.id} className="flex items-center justify-between p-3 bg-[#f4f4f0] dark:bg-[#1c1b19] rounded-xl border border-[#dfd3c3] dark:border-[#42413b]">
-                  <div className="flex items-center gap-3 text-[#42413b] dark:text-[#f4f4f0]">
-                    <div className="p-1.5 bg-[#ffffff] dark:bg-[#2a2826] rounded-md shadow-sm border border-[#dfd3c3] dark:border-[#42413b]">
-                      {feat.icon}
+                {
+                  key: 'maintenanceMode' as const,
+                  label: 'Global maintenance mode',
+                  desc: 'Redirects all non-admin traffic to the scheduled maintenance page.',
+                },
+                {
+                  key: 'studentMaintenanceMode' as const,
+                  label: 'Student portal lock',
+                  desc: 'Restrict student dashboard & tool routes temporarily.',
+                },
+                {
+                  key: 'mentorMaintenanceMode' as const,
+                  label: 'Mentor portal lock',
+                  desc: 'Restrict mentor workspace & session schedule routes temporarily.',
+                },
+                {
+                  key: 'adminMaintenanceMode' as const,
+                  label: 'Admin portal protection',
+                  desc: 'Requires emergency bypass token when toggled on.',
+                },
+              ].map((item) => {
+                const on = general[item.key]
+                return (
+                  <div
+                    key={item.key}
+                    className="py-4 flex items-center justify-between gap-4"
+                  >
+                    <div>
+                      <div className="text-[13px] font-medium text-[#151515] dark:text-white">
+                        {item.label}
+                      </div>
+                      <p className="text-xs text-[#71717A] mt-0.5">{item.desc}</p>
                     </div>
-                    <span className="font-medium">{feat.label}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={item.label}
+                      onClick={() => setGeneral((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
+                      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                        on ? 'bg-[#2563EB]' : 'bg-[#D4D4D8] dark:bg-white/20'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
+                          on ? 'translate-x-4.5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
                   </div>
-                  <Switch
-                    checked={settings.features[feat.id]}
-                    onCheckedChange={(c) => updateSetting('features', feat.id, c)}
-                  />
-                </div>
-              ))}
+                )
+              })}
             </div>
-            <div className="flex justify-end pt-4">
-              <Button
-                onClick={() => saveSettings('features')}
-                disabled={saving === 'features'}
-                className="bg-[#c8ced8] hover:bg-[#b5bcc7] text-[#42413b] shadow-sm transform hover:-translate-y-0.5 transition-all active:translate-y-0 dark:bg-[#c8ced8]/90 dark:hover:bg-[#c8ced8]"
+
+            <div className="pt-5 flex justify-end">
+              <button
+                type="submit"
+                disabled={saving === 'general'}
+                className="h-9 px-4 rounded-lg bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
               >
-                {saving === 'features' ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                Save Features
-              </Button>
+                {saving === 'general' && <Loader2 size={13} className="animate-spin" />}
+                <span>Save configuration</span>
+              </button>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          </motion.form>
+        )}
+
+        {activeTab === 'features' && (
+          <motion.form
+            key="admin-features"
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleSaveCategory('features')
+            }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="divide-y divide-[#ECEDEF] dark:divide-white/10"
+          >
+            {[
+              {
+                key: 'aiAssistantEnabled' as const,
+                label: 'AI Study Assistant',
+                desc: 'Enable RAG PDF Q&A, quizzes, and study summaries across portals.',
+              },
+              {
+                key: 'forumEnabled' as const,
+                label: 'Campus Community & Circles',
+                desc: 'Allow student threads, tags, likes, and study groups.',
+              },
+              {
+                key: 'resourcesEnabled' as const,
+                label: 'VTU Resource Hub',
+                desc: 'Enable syllabus notes, question papers, and library downloads.',
+              },
+              {
+                key: 'mentorshipEnabled' as const,
+                label: '1:1 Mentorship Booking',
+                desc: 'Expose mentor listings, availability slots, and direct messages.',
+              },
+              {
+                key: 'announcementsEnabled' as const,
+                label: 'Live Announcements Banner',
+                desc: 'Broadcast scheduled notices across student & mentor dashboards.',
+              },
+            ].map((item) => {
+              const on = features[item.key]
+              return (
+                <div
+                  key={item.key}
+                  className="py-4 flex items-center justify-between gap-4 first:pt-0"
+                >
+                  <div>
+                    <div className="text-[13px] font-medium text-[#151515] dark:text-white">
+                      {item.label}
+                    </div>
+                    <p className="text-xs text-[#71717A] mt-0.5">{item.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    aria-label={item.label}
+                    onClick={() =>
+                      setFeatures((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
+                    }
+                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                      on ? 'bg-[#2563EB]' : 'bg-[#D4D4D8] dark:bg-white/20'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
+                        on ? 'translate-x-4.5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )
+            })}
+
+            <div className="pt-5 flex justify-end">
+              <button
+                type="submit"
+                disabled={saving === 'features'}
+                className="h-9 px-4 rounded-lg bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {saving === 'features' && <Loader2 size={13} className="animate-spin" />}
+                <span>Save feature toggles</span>
+              </button>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

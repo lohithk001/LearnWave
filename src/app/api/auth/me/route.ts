@@ -1,32 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/backend/lib/db'
-import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth'
+import { getAuthenticatedSession, generateToken } from '@/backend/lib/auth'
 import { existsSync } from 'fs'
 import { join } from 'path'
 
 export async function GET(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-
-    if (!token) {
+    const session = await getAuthenticatedSession(request)
+    if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const decoded = await verifyToken(token)
-    if (!decoded) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
-    }
-
     const user = await db.users.findUnique({
-      where: { id: decoded.userId },
+      where: { id: session.userId },
       include: {
         user_profiles: true,
         user_progress: true,
         user_cosmetics: {
           where: { equipped: true, cosmetics: { type: 'FRAME' } },
-          include: { cosmetics: true }
-        }
-      }
+          include: { cosmetics: true },
+        },
+      },
     })
 
     if (!user) {
@@ -50,23 +44,30 @@ export async function GET(request: NextRequest) {
     const responseUser = {
       id: user.id,
       email: user.email,
-      name: name,
+      name,
       role: user.role,
       usn: user.usn,
       branch: user.user_profiles?.branch,
       semester: user.user_profiles?.semester,
       university: user.user_profiles?.university,
       college: user.user_profiles?.college,
-      avatarUrl: avatarUrl,
+      avatarUrl,
       xp: user.user_progress?.xp || 0,
       level: user.user_progress?.level || 1,
       equippedTitle: user.user_profiles?.equipped_title || 'Newcomer',
-      equippedFrame: equippedFrame
+      equippedFrame,
     }
+
+    const token = await generateToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      name,
+    })
 
     return NextResponse.json({
       user: responseUser,
-      token
+      token,
     })
   } catch (error) {
     console.error('Auth me error:', error)

@@ -1,85 +1,43 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth'
-import ZAI from 'z-ai-web-dev-sdk'
+import { authenticateAIRequest, buildAIErrorResponse, generateAIResponse } from '@/backend/lib/ai-route-utils'
+
+const EXPLANATION_STYLE_PROMPTS: Record<string, string> = {
+  simple: 'Explain this intuitively in plain language with everyday analogies and minimal jargon.',
+  'step-by-step': 'Break down the problem or concept into clear numbered steps, explaining why each step follows.',
+  examples: 'Explain the concept thoroughly with concrete worked examples and edge cases.',
+  detailed: 'Provide an in-depth university-level breakdown covering intuition, formal mechanics, and exam tips.',
+}
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify authentication
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const auth = await authenticateAIRequest(request)
+    if (auth.errorResponse) return auth.errorResponse
+
+    const { problem, type = 'detailed', subject } = await request.json()
+    if (!problem?.trim()) {
+      return NextResponse.json({ error: 'Problem or concept is required' }, { status: 400 })
     }
 
-    const token = authHeader.substring(7)
-    const payload = await verifyToken(token)
-    if (!payload) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
-    }
+    const stylePrompt = EXPLANATION_STYLE_PROMPTS[type] || EXPLANATION_STYLE_PROMPTS.detailed
+    const subjectLine = subject ? ` (Subject: ${subject})` : ''
 
-    const { problem, type = 'detailed' } = await request.json()
-
-    if (!problem) {
-      return NextResponse.json({ error: 'Problem is required' }, { status: 400 })
-    }
-
-    // Initialize ZAI SDK
-    const zai = await ZAI.create()
-
-    // Create explanation prompt based on type
-    let explanationPrompt = ''
-    switch (type) {
-      case 'simple':
-        explanationPrompt = 'Explain this in simple terms that anyone can understand. Use everyday language and avoid jargon.'
-        break
-      case 'step-by-step':
-        explanationPrompt = 'Provide a step-by-step explanation. Break it down into clear, numbered steps with explanations for each step.'
-        break
-      case 'examples':
-        explanationPrompt = 'Explain this concept and provide real-world examples to help illustrate the concept.'
-        break
-      default:
-        explanationPrompt = 'Provide a detailed explanation that covers all important aspects of this concept or problem.'
-    }
-
-    const prompt = `Please explain the following problem or concept for a VTU student.
-
-${explanationPrompt}
-
-Problem/Concept to explain:
-"""
-${problem}
-"""
-
-Make sure your explanation is:
-- Clear and easy to follow
-- Accurate and educational
-- Helpful for understanding the core concepts
-- Suitable for university-level students`
-
-    const completion = await zai.chat.completions.create({
-      messages: [
+    const response = await generateAIResponse(
+      [
         {
           role: 'system',
-          content: 'You are an expert teacher who can explain complex concepts in ways that students can easily understand. You are patient, thorough, and always provide educational value.'
+          content:
+            'You are an expert engineering professor teaching VTU students. Structure explanations clearly using Markdown.',
         },
         {
           role: 'user',
-          content: prompt
-        }
+          content: `Explain the following problem or concept for a VTU student${subjectLine}.\n${stylePrompt}\n\nTopic / Problem:\n"""\n${problem}\n"""`,
+        },
       ],
-      temperature: 0.6,
-      max_tokens: 1500
-    })
-
-    const explanation = completion.choices[0]?.message?.content || 'Unable to generate explanation. Please try again.'
-
-    return NextResponse.json({ explanation })
-
-  } catch (error) {
-    console.error('Explanation error:', error)
-    return NextResponse.json(
-      { error: 'Failed to generate explanation' },
-      { status: 500 }
+      { temperature: 0.6, max_tokens: 1600 }
     )
+
+    return NextResponse.json({ explanation: response })
+  } catch (error) {
+    return buildAIErrorResponse(error, 'Failed to generate explanation')
   }
 }
