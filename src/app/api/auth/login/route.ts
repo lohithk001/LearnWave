@@ -61,16 +61,25 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check if mentor is approved
-    if (user.role === 'MENTOR' && user.mentors && !user.mentors.approved) {
+    // Check if mentor application is pending or rejected
+    const { role: requestedRole } = body
+    if (
+      user.mentors &&
+      !user.mentors.approved &&
+      (user.role === 'MENTOR' || requestedRole === 'MENTOR')
+    ) {
       return NextResponse.json(
-        { error: 'Your mentor account is pending approval' },
+        {
+          error:
+            user.mentors.approval_notes === 'REJECTED'
+              ? 'Your mentor application was declined by an administrator'
+              : 'Your mentor account is pending approval',
+        },
         { status: 403 }
       )
     }
 
     // Check if role matches if provided in body (optional validation)
-    const { role: requestedRole } = body;
     if (requestedRole && user.role !== requestedRole) {
       return NextResponse.json(
         { error: `This account is not registered as a ${requestedRole.toLowerCase()}` },

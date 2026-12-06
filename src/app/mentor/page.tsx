@@ -98,7 +98,7 @@ export default function MentorHome() {
   }
 
   return (
-    <div className={`min-h-screen bg-[#F4F6F8] transition-all duration-300 ${navType === 'bottom' ? 'pb-24' : 'pb-24 md:pb-0'}`}>
+    <div className="min-h-screen bg-[#F4F6F8] transition-all duration-300 pb-24 md:pb-6">
       <Sidebar
         expanded={expanded}
         onToggle={() => setExpanded(!expanded)}
@@ -115,9 +115,9 @@ export default function MentorHome() {
       >
         <AnnouncementBanner />
         {/* Top Header Area */}
-        <header className="h-16 px-6 lg:px-8 flex items-center justify-between sticky top-0 z-40 bg-[#F4F6F8]/80 backdrop-blur-md">
+        <header className="h-16 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-40 bg-[#F4F6F8]/80 backdrop-blur-md">
           {/* Logo Area - Left */}
-          <div className="flex items-center gap-2.5 w-auto md:w-64 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
              {/* Icon matching the logo style */}
              <img src="/logo.png" alt="LearnWave Logo" className="w-8 h-8 object-contain rounded-lg" />
              {/* Text-based logo */}
@@ -127,7 +127,7 @@ export default function MentorHome() {
              </span>
           </div>
 
-          <div className="flex items-center gap-4 w-36 sm:w-80">
+          <div className="flex items-center gap-2 sm:gap-4 flex-1 max-w-[200px] sm:max-w-xs min-w-0">
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#74A8A4]" />
               <input
@@ -186,7 +186,7 @@ export default function MentorHome() {
           </div>
         </header>
 
-        <main className="flex-1 p-6 lg:p-8">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8">
           {renderContent()}
         </main>
       </div>

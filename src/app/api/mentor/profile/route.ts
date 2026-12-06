@@ -1,29 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/backend/lib/db';
-import { getTokenFromRequest, verifyToken } from '@/backend/lib/auth';
+import { requireMentorSession } from '@/backend/lib/auth';
 
 export async function GET(request: NextRequest) {
     try {
-        const token = getTokenFromRequest(request);
-        if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-        const decoded = await verifyToken(token);
-        if (!decoded) return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-
-        const userId = decoded.userId as string;
-
-        const mentor = await db.mentors.findFirst({
-            where: { user_id: userId },
-            include: {
-                users: {
-                    include: {
-                        user_profiles: true
-                    }
-                }
-            }
-        });
-
-        if (!mentor) return NextResponse.json({ error: 'Mentor not found' }, { status: 404 });
+        const authResult = await requireMentorSession(request);
+        if (authResult.error) return authResult.error;
+        const { mentor } = authResult;
 
         return NextResponse.json({
             success: true,
@@ -53,18 +36,11 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
     try {
-        const token = getTokenFromRequest(request);
-        if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-        const decoded = await verifyToken(token);
-        if (!decoded) return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-
-        const userId = decoded.userId as string;
+        const authResult = await requireMentorSession(request);
+        if (authResult.error) return authResult.error;
+        const userId = authResult.session.userId;
+        const { mentor } = authResult;
         const body = await request.json();
-
-        // 1. Get mentor
-        const mentor = await db.mentors.findFirst({ where: { user_id: userId } });
-        if (!mentor) return NextResponse.json({ error: 'Mentor not found' }, { status: 404 });
 
         // 2. Update Mentor table
         await db.mentors.update({

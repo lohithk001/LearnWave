@@ -167,7 +167,7 @@ export function SessionsView() {
 
       {/* Filters */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 w-fit">
+        <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 max-w-full overflow-x-auto whitespace-nowrap">
           {STATUS_TABS.map((status) => {
             const active = statusFilter === status
             return (
@@ -175,7 +175,7 @@ export function SessionsView() {
                 key={status}
                 type="button"
                 onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer shrink-0 ${
                   active
                     ? 'bg-white dark:bg-[#16181D] text-[#151515] dark:text-white shadow-xs'
                     : 'text-[#71717A] hover:text-[#151515] dark:hover:text-white'
@@ -201,14 +201,167 @@ export function SessionsView() {
         </div>
       </div>
 
-      {/* Sessions Table */}
+      {/* Sessions Cards (Mobile/Tablet) + Table (Desktop) */}
       <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
         className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
       >
-        <div className="overflow-x-auto">
+        <div className="lg:hidden divide-y divide-[#ECEDEF] dark:divide-white/10">
+          {loading && sessions.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[#71717A]">Loading booked sessions...</div>
+          ) : filtered.length === 0 ? (
+            <div className="py-12 px-4 text-center space-y-2">
+              <Calendar size={22} className="mx-auto text-[#858585]" />
+              <p className="text-sm font-semibold text-[#151515] dark:text-white">
+                No matching sessions
+              </p>
+            </div>
+          ) : (
+            filtered.map((s) => {
+              const linkValue = linkDrafts[s.id] ?? s.meetingLink ?? ''
+              const linkDirty =
+                linkDrafts[s.id] !== undefined && linkDrafts[s.id] !== (s.meetingLink || '')
+              return (
+                <div key={s.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#151515] dark:text-white">{s.topic}</p>
+                      <p className="text-[11px] text-[#71717A] tabular-nums mt-0.5">
+                        {new Date(s.scheduledAt).toLocaleString([], {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0 space-y-1">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          STATUS_BADGE[s.status] || 'bg-[#F5F5F6] text-[#151515]'
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                      <div className="text-xs font-bold text-[#151515] dark:text-white tabular-nums">
+                        ₹{Number(s.price || 0).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <MentorAvatar
+                        name={s.studentName}
+                        avatar={s.studentAvatar}
+                        frameKey={s.studentFrame}
+                        sizeClass="w-6 h-6 rounded-md"
+                        textClass="text-[10px]"
+                        compact
+                      />
+                      <span className="text-xs font-medium text-[#151515] dark:text-white truncate">
+                        Student: {s.studentName}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <MentorAvatar
+                        name={s.mentorName}
+                        avatar={s.mentorAvatar}
+                        frameKey={s.mentorFrame}
+                        sizeClass="w-6 h-6 rounded-md"
+                        textClass="text-[10px]"
+                        compact
+                      />
+                      <span className="text-xs text-[#71717A] truncate">
+                        Mentor: {s.mentorName}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Video
+                        size={12}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#858585]"
+                      />
+                      <input
+                        type="url"
+                        placeholder="https://meet.google.com/..."
+                        value={linkValue}
+                        onChange={(e) =>
+                          setLinkDrafts((prev) => ({ ...prev, [s.id]: e.target.value }))
+                        }
+                        className="w-full h-9 pl-7 pr-2.5 rounded-lg bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-xs text-[#151515] dark:text-white outline-none focus:border-[#2563EB] focus:bg-white dark:focus:bg-[#16181D]"
+                      />
+                    </div>
+                    {linkDirty ? (
+                      <button
+                        type="button"
+                        disabled={savingId === `link:${s.id}`}
+                        onClick={() => handleSaveLink(s.id)}
+                        className="h-9 px-3 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                      >
+                        {savingId === `link:${s.id}` ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : (
+                          <Check size={12} />
+                        )}
+                        Save
+                      </button>
+                    ) : (
+                      s.meetingLink && (
+                        <a
+                          href={s.meetingLink}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Open meeting link"
+                          className="h-9 w-9 rounded-lg border border-[#ECEDEF] dark:border-white/10 flex items-center justify-center text-[#71717A] hover:text-[#2563EB] shrink-0"
+                        >
+                          <ExternalLink size={13} />
+                        </a>
+                      )
+                    )}
+                  </div>
+
+                  {(s.status === 'PENDING' || s.status === 'CONFIRMED') && (
+                    <div className="flex items-center justify-end gap-2">
+                      {confirmCancelId === s.id ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={savingId === `cancel:${s.id}`}
+                            onClick={() => handleCancelSession(s.id)}
+                            className="h-8 px-3 rounded-lg bg-red-600 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Confirm Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCancelId(null)}
+                            className="h-8 px-3 rounded-lg border border-[#ECEDEF] text-xs font-medium text-[#71717A] cursor-pointer"
+                          >
+                            Keep
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancelId(s.id)}
+                          className="h-8 px-3 rounded-lg border border-red-200 dark:border-red-900/50 text-xs font-semibold text-red-600 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <XCircle size={13} />
+                          Cancel Session
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })
+          )}
+        </div>
+
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] text-[11px] font-semibold uppercase tracking-wider text-[#858585]">

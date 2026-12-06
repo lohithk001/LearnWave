@@ -259,7 +259,7 @@ export default function LeaderboardPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Animated Segmented Scope Switcher */}
-            <div className="relative inline-flex p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10">
+            <div className="relative inline-flex p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 max-w-full overflow-x-auto whitespace-nowrap">
               {([
                 { id: 'global', label: 'All Time' },
                 { id: 'monthly', label: 'This Month' },
@@ -271,7 +271,7 @@ export default function LeaderboardPage() {
                     key={tab.id}
                     type="button"
                     onClick={() => handleScopeChange(tab.id)}
-                    className={`relative z-10 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`relative z-10 px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                       active ? 'text-[#151515] dark:text-white' : 'text-[#858585] hover:text-[#151515]'
                     }`}
                   >
@@ -493,12 +493,12 @@ export default function LeaderboardPage() {
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="border-b border-[#ECEDEF] dark:border-white/10 text-[11px] font-semibold uppercase tracking-wider text-[#858585]">
-                          <th className="py-3 pl-5 pr-3 w-16">Rank</th>
-                          <th className="py-3 px-3">Scholar</th>
+                          <th className="py-3 pl-3 sm:pl-5 pr-2 sm:pr-3 w-11 sm:w-16">Rank</th>
+                          <th className="py-3 px-2 sm:px-3">Scholar</th>
                           <th className="py-3 px-3 hidden sm:table-cell">Cohort</th>
                           <th className="py-3 px-3 hidden md:table-cell text-right">Streak</th>
-                          <th className="py-3 px-3 text-right">Level</th>
-                          <th className="py-3 pl-3 pr-5 text-right">XP</th>
+                          <th className="py-3 px-3 hidden sm:table-cell text-right">Level</th>
+                          <th className="py-3 pl-2 sm:pl-3 pr-3 sm:pr-5 text-right">XP</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#ECEDEF] dark:divide-white/10 text-sm">
@@ -511,7 +511,7 @@ export default function LeaderboardPage() {
                                 : 'hover:bg-[#FAFAFB] dark:hover:bg-[#1F2229]/50'
                             }`}
                           >
-                            <td className="py-3.5 pl-5 pr-3 tabular-nums">
+                            <td className="py-3 sm:py-3.5 pl-3 sm:pl-5 pr-2 sm:pr-3 tabular-nums">
                               <span
                                 className={`inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-bold ${
                                   entry.rank === 1
@@ -525,8 +525,8 @@ export default function LeaderboardPage() {
                               </span>
                             </td>
 
-                            <td className="py-3.5 px-3">
-                              <div className="flex items-center gap-3 min-w-0">
+                            <td className="py-3 sm:py-3.5 px-2 sm:px-3">
+                              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                                 <MentorAvatar
                                   name={entry.name}
                                   avatar={entry.avatar}
@@ -541,13 +541,14 @@ export default function LeaderboardPage() {
                                       {entry.name}
                                     </span>
                                     {entry.isMe && (
-                                      <span className="px-1.5 py-0.5 rounded-md bg-[#2563EB] text-white text-[10px] font-bold">
+                                      <span className="px-1.5 py-0.5 rounded-md bg-[#2563EB] text-white text-[10px] font-bold shrink-0">
                                         You
                                       </span>
                                     )}
                                   </div>
                                   <p className="text-[11px] text-[#858585] truncate">
                                     {entry.equippedTitle || entry.college || 'LearnWave Scholar'}
+                                    <span className="sm:hidden"> · Lvl {entry.level}</span>
                                   </p>
                                 </div>
                               </div>
@@ -566,13 +567,13 @@ export default function LeaderboardPage() {
                               </span>
                             </td>
 
-                            <td className="py-3.5 px-3 text-right tabular-nums">
+                            <td className="py-3.5 px-3 hidden sm:table-cell text-right tabular-nums">
                               <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] text-[11px] font-semibold text-[#151515] dark:text-slate-200">
                                 Lvl {entry.level}
                               </span>
                             </td>
 
-                            <td className="py-3.5 pl-3 pr-5 text-right font-bold text-xs sm:text-sm text-[#151515] dark:text-white tabular-nums">
+                            <td className="py-3 sm:py-3.5 pl-2 sm:pl-3 pr-3 sm:pr-5 text-right font-bold text-xs sm:text-sm text-[#151515] dark:text-white tabular-nums">
                               {entry.xp.toLocaleString()}
                             </td>
                           </tr>

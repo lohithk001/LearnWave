@@ -88,7 +88,7 @@ export default function MentorSuccessPage() {
           transition={{ duration: 0.35, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
           className="space-y-1.5"
         >
-          <h1 className="text-[28px] sm:text-[30px] font-bold tracking-[-0.03em] text-[#0B1220] leading-tight">
+          <h1 className="text-2xl sm:text-[30px] font-bold tracking-[-0.03em] text-[#0B1220] leading-tight">
             You&apos;re in the review queue
           </h1>
           <p className="text-sm text-slate-500 leading-relaxed">

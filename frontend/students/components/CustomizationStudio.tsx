@@ -244,15 +244,15 @@ export function CustomizationStudio() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="rounded-2xl border border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+        className="rounded-2xl border border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] p-4 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6"
       >
-        <div className="flex items-center gap-5 min-w-0">
+        <div className="flex items-center gap-4 sm:gap-5 min-w-0">
           <FramedAvatar
             name={user?.name || 'Student'}
             avatarUrl={user?.avatarUrl}
             frameKey={selectedFrame}
-            sizeClass="w-24 h-24"
-            textClass="text-2xl"
+            sizeClass="w-20 h-20 sm:w-24 sm:h-24"
+            textClass="text-xl sm:text-2xl"
           />
 
           <div className="min-w-0 space-y-1">

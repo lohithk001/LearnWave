@@ -14,13 +14,13 @@ export function WorkspaceHeader({
   actions,
 }: WorkspaceHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.025em] text-[#151515] dark:text-white leading-tight">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-6">
+      <div className="space-y-1 min-w-0">
+        <h1 className="text-xl sm:text-[28px] font-bold tracking-[-0.025em] text-[#151515] dark:text-white leading-tight">
           {title}
         </h1>
         {description && (
-          <p className="text-sm text-[#858585] leading-snug">
+          <p className="text-xs sm:text-sm text-[#858585] leading-snug">
             {description}
           </p>
         )}
@@ -42,7 +42,7 @@ interface WorkspaceCardProps {
 export function WorkspaceCard({ children, className = '' }: WorkspaceCardProps) {
   return (
     <div
-      className={`bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] ${className}`}
+      className={`bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] ${className}`}
     >
       {children}
     </div>

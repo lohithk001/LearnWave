@@ -180,7 +180,7 @@ export function OnboardingFlow() {
         initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-[1140px] min-h-[660px] bg-white rounded-[28px] p-3 sm:p-4 shadow-[0_24px_64px_rgba(11,18,32,0.06)] border border-black/[0.04] grid grid-cols-1 lg:grid-cols-12 gap-4"
+        className="w-full max-w-[1140px] lg:min-h-[660px] bg-white rounded-2xl sm:rounded-[28px] p-2.5 sm:p-4 shadow-[0_24px_64px_rgba(11,18,32,0.06)] border border-black/[0.04] grid grid-cols-1 lg:grid-cols-12 gap-4"
       >
         {/* Left Warm-Grey Illustration Panel */}
         <div className="hidden lg:flex lg:col-span-5 bg-[#F0EFEA] rounded-[20px] p-6 flex-col justify-between">
@@ -228,7 +228,7 @@ export function OnboardingFlow() {
             </span>
           </div>
 
-          <div className="w-full max-w-[420px] mx-auto my-auto py-8">
+          <div className="w-full max-w-[420px] mx-auto my-auto py-5 sm:py-8">
             <AnimatePresence mode="wait">
               {step === 1 ? (
                 <motion.div
@@ -240,7 +240,7 @@ export function OnboardingFlow() {
                   className="space-y-6"
                 >
                   <div className="space-y-1.5">
-                    <h1 className="text-3xl font-bold tracking-[-0.03em] text-[#0B1220]">
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-[#0B1220]">
                       Welcome to LearnWave
                     </h1>
                     <p className="text-sm text-slate-500">
@@ -326,7 +326,7 @@ export function OnboardingFlow() {
                   className="space-y-5"
                 >
                   <div className="space-y-1.5">
-                    <h1 className="text-3xl font-bold tracking-[-0.03em] text-[#0B1220]">
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-[#0B1220]">
                       {role === 'STUDENT' ? 'Academic details' : 'Mentor profile'}
                     </h1>
                     <p className="text-sm text-slate-500">

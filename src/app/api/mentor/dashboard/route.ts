@@ -1,36 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/backend/lib/db'
-import { getTokenFromRequest, verifyToken } from '@/backend/lib/auth'
+import { requireMentorSession } from '@/backend/lib/auth'
 
 export async function GET(request: NextRequest) {
     try {
-        const token = getTokenFromRequest(request)
-        if (!token) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-        }
+        const authResult = await requireMentorSession(request)
+        if (authResult.error) return authResult.error
 
-        const decoded = await verifyToken(token)
-        if (!decoded) {
-            return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
-        }
-
-        const userId = decoded.userId as string
-
-        // 1. Get the mentor record for this user
-        const mentor = await db.mentors.findFirst({
-            where: { user_id: userId },
-            include: {
-                users: {
-                    include: {
-                        user_profiles: true
-                    }
-                }
-            }
-        })
-
-        if (!mentor) {
-            return NextResponse.json({ error: 'Mentor not found' }, { status: 404 })
-        }
+        const { mentor } = authResult
 
         // 2. Fetch bookings for this mentor
         const bookings = await db.bookings.findMany({

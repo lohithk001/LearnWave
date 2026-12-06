@@ -331,11 +331,11 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
   }
 
   return (
-    <header className="px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3 border-b border-[#ECEDEF]/80 dark:border-white/10 bg-white/95 dark:bg-[#16181D]/95 backdrop-blur-xs z-30">
+    <header className="px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 border-b border-[#ECEDEF]/80 dark:border-white/10 bg-white/95 dark:bg-[#16181D]/95 backdrop-blur-xs z-30">
       {/* Left: Interactive Quick-Jump Command Search */}
-      <div ref={searchContainerRef} className="relative flex-1 max-w-[420px]">
+      <div ref={searchContainerRef} className="relative flex-1 min-w-0 max-w-[420px]">
         <div
-          className={`flex items-center gap-2.5 h-10 px-3.5 rounded-xl border transition-all duration-150 ${
+          className={`flex items-center gap-2 sm:gap-2.5 h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl border transition-all duration-150 ${
             searchOpen
               ? 'bg-white dark:bg-[#1F2229] border-[#2563EB]/45 shadow-[0_2px_12px_rgba(37,99,235,0.08)]'
               : 'bg-[#F5F5F6] dark:bg-[#1F2229] border-transparent hover:border-[#ECEDEF] dark:hover:border-white/10'
@@ -374,10 +374,10 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
             }}
             placeholder={
               isAdmin
-                ? 'Search admin tools, analytics, users...'
-                : 'Search subjects, mentors, or workspace...'
+                ? 'Search admin tools, users...'
+                : 'Search subjects, mentors...'
             }
-            className="w-full bg-transparent text-[13px] font-medium text-[#151515] dark:text-white placeholder:text-[#858585] placeholder:font-normal outline-none"
+            className="w-full min-w-0 bg-transparent text-[13px] font-medium text-[#151515] dark:text-white placeholder:text-[#858585] placeholder:font-normal outline-none"
           />
 
           {query ? (
@@ -404,7 +404,7 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.99 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl shadow-xl overflow-hidden z-50"
+              className="fixed inset-x-3 top-[62px] sm:inset-x-auto sm:absolute sm:left-0 sm:right-0 sm:top-full sm:mt-2 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl shadow-xl overflow-hidden z-50"
             >
               <div className="px-3 py-2 border-b border-[#ECEDEF] dark:border-white/10 flex items-center justify-between text-[11px] font-semibold text-[#858585]">
                 <span>{query ? 'Matching Results' : 'Quick Navigation'}</span>
@@ -521,7 +521,7 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.98 }}
                   transition={{ duration: 0.14, ease: 'easeOut' }}
-                  className="absolute right-0 top-full mt-2 w-52 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl shadow-xl py-1.5 z-50"
+                  className="absolute right-0 top-full mt-2 w-52 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl shadow-xl py-1.5 z-50"
                 >
                   <div className="px-3.5 py-2 border-b border-[#ECEDEF] dark:border-white/10">
                     <p className="text-xs font-bold text-[#151515] dark:text-white truncate">

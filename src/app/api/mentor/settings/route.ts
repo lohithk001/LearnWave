@@ -1,19 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/backend/lib/db';
-import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth';
+import { requireMentorSession } from '@/backend/lib/auth';
 
 export async function PUT(req: NextRequest) {
     try {
-        const token = getTokenFromRequest(req);
-        if (!token) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        const decoded = await verifyToken(token);
-        if (!decoded) {
-            return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-        }
-        const userId = decoded.userId;
+        const authResult = await requireMentorSession(req);
+        if (authResult.error) return authResult.error;
+        const userId = authResult.session.userId;
 
         const { notifications, emailUpdates, publicProfile } = await req.json();
 
@@ -47,16 +40,9 @@ export async function PUT(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
     try {
-        const token = getTokenFromRequest(req);
-        if (!token) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        const decoded = await verifyToken(token);
-        if (!decoded) {
-            return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-        }
-        const userId = decoded.userId;
+        const authResult = await requireMentorSession(req);
+        if (authResult.error) return authResult.error;
+        const userId = authResult.session.userId;
 
         const settings = await db.user_settings.findUnique({
             where: { user_id: userId }

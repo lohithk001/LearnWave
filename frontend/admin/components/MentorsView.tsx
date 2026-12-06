@@ -38,6 +38,7 @@ interface AdminMentorRecord {
     expertise: string[]
     resume?: string | null
     approved: boolean
+    approvalNotes?: string | null
     rating: number
     hourlyRate: number
     totalSessions?: number
@@ -63,7 +64,7 @@ export function MentorsView() {
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [selectedMentor, setSelectedMentor] = useState<AdminMentorRecord | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED'>('ALL')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL')
   const [branchFilter, setBranchFilter] = useState('ALL')
 
   const fetchMentors = useCallback(async () => {
@@ -114,7 +115,9 @@ export function MentorsView() {
     }
   }
 
-  const pendingCount = mentors.filter((m) => !m.mentorProfile.approved).length
+  const pendingCount = mentors.filter(
+    (m) => !m.mentorProfile.approved && m.mentorProfile.approvalNotes !== 'REJECTED'
+  ).length
   const approvedCount = mentors.filter((m) => m.mentorProfile.approved).length
   const avgRating =
     mentors.length > 0
@@ -149,22 +152,30 @@ export function MentorsView() {
 
       {/* Filters */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10">
-            {(['ALL', 'PENDING', 'APPROVED'] as const).map((status) => {
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 min-w-0">
+          <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 max-w-full overflow-x-auto whitespace-nowrap">
+            {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((status) => {
               const active = statusFilter === status
+              const label =
+                status === 'ALL'
+                  ? 'All'
+                  : status === 'PENDING'
+                    ? 'Pending'
+                    : status === 'APPROVED'
+                      ? 'Approved'
+                      : 'Rejected'
               return (
                 <button
                   key={status}
                   type="button"
                   onClick={() => setStatusFilter(status)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer shrink-0 ${
                     active
                       ? 'bg-white dark:bg-[#16181D] text-[#151515] dark:text-white shadow-xs'
                       : 'text-[#71717A] hover:text-[#151515] dark:hover:text-white'
                   }`}
                 >
-                  {status === 'ALL' ? 'All Status' : status === 'PENDING' ? 'Pending' : 'Approved'}
+                  {label}
                 </button>
               )
             })}
@@ -174,7 +185,7 @@ export function MentorsView() {
             aria-label="Filter mentors by branch"
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
-            className="h-9 px-3 rounded-full bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white outline-none focus:border-[#2563EB] cursor-pointer"
+            className="h-9 w-full sm:w-auto px-3 rounded-full bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white outline-none focus:border-[#2563EB] cursor-pointer"
           >
             {BRANCH_OPTIONS.map((b) => (
               <option key={b} value={b}>
@@ -196,9 +207,136 @@ export function MentorsView() {
         </div>
       </div>
 
-      {/* Applications Table */}
+      {/* Applications Card List (Mobile) + Table (Desktop) */}
       <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-        <div className="overflow-x-auto">
+        {/* Mobile Card Stack */}
+        <div className="sm:hidden divide-y divide-[#ECEDEF] dark:divide-white/10">
+          {loading && mentors.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[#71717A]">
+              Loading mentor applications...
+            </div>
+          ) : mentors.length === 0 ? (
+            <div className="py-12 px-4 text-center space-y-2">
+              <UserCheck size={22} className="mx-auto text-[#858585]" />
+              <p className="text-sm font-semibold text-[#151515] dark:text-white">
+                No mentor records match these filters
+              </p>
+            </div>
+          ) : (
+            mentors.map((mentor) => {
+              const isBusy = actionLoading === mentor.id
+              const isRejected =
+                !mentor.mentorProfile.approved && mentor.mentorProfile.approvalNotes === 'REJECTED'
+              return (
+                <div key={mentor.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <MentorAvatar
+                        name={mentor.name}
+                        avatar={mentor.avatar}
+                        frameKey={mentor.equippedFrame}
+                        sizeClass="w-10 h-10 rounded-xl"
+                        textClass="text-xs"
+                        compact
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#151515] dark:text-white truncate">
+                          {mentor.name}
+                        </p>
+                        <p className="text-[11px] text-[#71717A] truncate">{mentor.email}</p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                        mentor.mentorProfile.approved
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                          : isRejected
+                            ? 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                      }`}
+                    >
+                      {mentor.mentorProfile.approved ? (
+                        <CheckCircle2 size={11} />
+                      ) : isRejected ? (
+                        <XCircle size={11} />
+                      ) : (
+                        <Clock size={11} />
+                      )}
+                      {mentor.mentorProfile.approved
+                        ? 'Approved'
+                        : isRejected
+                          ? 'Rejected'
+                          : 'Pending'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    {(mentor.mentorProfile.expertise || []).slice(0, 3).map((skill) => (
+                      <span
+                        key={skill}
+                        className="px-2 py-0.5 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] font-medium text-[#151515] dark:text-slate-200"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                    <span className="text-[#71717A] ml-auto tabular-nums">
+                      {new Date(mentor.mentorProfile.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMentor(mentor)}
+                      className="h-9 px-3 rounded-xl border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Eye size={14} />
+                      <span>Details</span>
+                    </button>
+
+                    {!mentor.mentorProfile.approved ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleMentorAction(mentor.id, 'approve')}
+                          className="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                        >
+                          <CheckCircle2 size={14} />
+                          <span>Approve</span>
+                        </button>
+                        {!isRejected && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleMentorAction(mentor.id, 'reject')}
+                            className="h-9 px-3 rounded-xl border border-red-200 dark:border-red-900/50 text-red-600 hover:bg-red-50 text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                          >
+                            <XCircle size={14} />
+                            <span>Reject</span>
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleMentorAction(mentor.id, 'reject')}
+                        className="ml-auto h-9 px-3.5 rounded-xl border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40 cursor-pointer"
+                      >
+                        Revoke Access
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] text-[11px] font-semibold uppercase tracking-wider text-[#858585]">
@@ -228,6 +366,8 @@ export function MentorsView() {
               ) : (
                 mentors.map((mentor) => {
                   const isBusy = actionLoading === mentor.id
+                  const isRejected =
+                    !mentor.mentorProfile.approved && mentor.mentorProfile.approvalNotes === 'REJECTED'
                   return (
                     <tr
                       key={mentor.id}
@@ -273,15 +413,23 @@ export function MentorsView() {
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                             mentor.mentorProfile.approved
                               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                              : isRejected
+                                ? 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+                                : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
                           }`}
                         >
                           {mentor.mentorProfile.approved ? (
                             <CheckCircle2 size={11} />
+                          ) : isRejected ? (
+                            <XCircle size={11} />
                           ) : (
                             <Clock size={11} />
                           )}
-                          {mentor.mentorProfile.approved ? 'Approved' : 'Pending'}
+                          {mentor.mentorProfile.approved
+                            ? 'Approved'
+                            : isRejected
+                              ? 'Rejected'
+                              : 'Pending'}
                         </span>
                       </td>
 
@@ -311,15 +459,17 @@ export function MentorsView() {
                               >
                                 <CheckCircle2 size={16} />
                               </button>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => handleMentorAction(mentor.id, 'reject')}
-                                aria-label={`Reject ${mentor.name}`}
-                                className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors disabled:opacity-40 cursor-pointer"
-                              >
-                                <XCircle size={16} />
-                              </button>
+                              {!isRejected && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleMentorAction(mentor.id, 'reject')}
+                                  aria-label={`Reject ${mentor.name}`}
+                                  className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors disabled:opacity-40 cursor-pointer"
+                                >
+                                  <XCircle size={16} />
+                                </button>
+                              )}
                             </>
                           ) : (
                             <button
@@ -345,7 +495,7 @@ export function MentorsView() {
       {/* Centered Spring Review Modal (Matching BookSessionModal) */}
       <AnimatePresence>
         {selectedMentor && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -361,7 +511,7 @@ export function MentorsView() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-              className="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 shadow-2xl p-6 space-y-5 max-h-[85vh] overflow-y-auto"
+              className="relative z-10 w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 shadow-2xl p-4 sm:p-6 space-y-5 max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -431,7 +581,7 @@ export function MentorsView() {
                 </a>
               )}
 
-              <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-[#ECEDEF] dark:border-white/10">
+              <div className="pt-2 flex flex-wrap items-center justify-end gap-2.5 border-t border-[#ECEDEF] dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setSelectedMentor(null)}
@@ -441,14 +591,16 @@ export function MentorsView() {
                 </button>
                 {!selectedMentor.mentorProfile.approved ? (
                   <>
-                    <button
-                      type="button"
-                      disabled={actionLoading === selectedMentor.id}
-                      onClick={() => handleMentorAction(selectedMentor.id, 'reject')}
-                      className="h-9 px-4 rounded-xl border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-                    >
-                      Reject
-                    </button>
+                    {selectedMentor.mentorProfile.approvalNotes !== 'REJECTED' && (
+                      <button
+                        type="button"
+                        disabled={actionLoading === selectedMentor.id}
+                        onClick={() => handleMentorAction(selectedMentor.id, 'reject')}
+                        className="h-9 px-4 rounded-xl border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={actionLoading === selectedMentor.id}

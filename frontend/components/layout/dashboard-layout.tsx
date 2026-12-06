@@ -110,7 +110,7 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
     pathname === '/student/ai-assistant' || pathname === '/student/messages'
 
   return (
-    <div className="min-h-screen bg-[#F1F2F4] dark:bg-[#0F1115] p-2.5 sm:p-4 text-[#151515] dark:text-white">
+    <div className="min-h-screen bg-[#F1F2F4] dark:bg-[#0F1115] p-2 sm:p-4 pb-[5.25rem] md:pb-4 text-[#151515] dark:text-white">
       <FloatingDock
         expanded={isSideExpanded}
         primaryItems={primary}
@@ -132,23 +132,23 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
 
       {/* Main White Rounded Workspace */}
       <div
-        className={`transition-all duration-200 ${
-          isSideExpanded ? 'pl-[234px]' : 'pl-[70px] sm:pl-[76px]'
+        className={`transition-all duration-200 pl-0 ${
+          isSideExpanded ? 'md:pl-[234px]' : 'md:pl-[76px]'
         }`}
       >
         <div
-          className={`bg-white dark:bg-[#16181D] rounded-[24px] border border-[#ECEDEF] dark:border-white/10 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col overflow-hidden ${
+          className={`bg-white dark:bg-[#16181D] rounded-[20px] sm:rounded-[24px] border border-[#ECEDEF] dark:border-white/10 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col overflow-hidden ${
             isFullHeightWorkspace
-              ? 'h-[calc(100vh-1.25rem)] sm:h-[calc(100vh-2rem)]'
-              : 'min-h-[calc(100vh-2rem)]'
+              ? 'h-[calc(100dvh-5.5rem)] md:h-[calc(100vh-2rem)]'
+              : 'min-h-[calc(100dvh-5.75rem)] md:min-h-[calc(100vh-2rem)]'
           }`}
         >
           <WorkspaceTopBar showBell={role === 'STUDENT'} portalRole={role} />
           <main
             className={
               isFullHeightWorkspace
-                ? 'flex-1 min-h-0 flex flex-col p-4 sm:p-5 lg:p-6 overflow-hidden'
-                : 'flex-1 p-5 sm:p-7 lg:p-9'
+                ? 'flex-1 min-h-0 flex flex-col p-3 sm:p-5 lg:p-6 overflow-hidden'
+                : 'flex-1 p-3.5 sm:p-6 lg:p-9'
             }
           >
             {children}

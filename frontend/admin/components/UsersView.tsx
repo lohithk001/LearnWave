@@ -118,7 +118,7 @@ export function UsersView() {
 
       {/* Filter Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 w-fit">
+        <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 max-w-full overflow-x-auto whitespace-nowrap">
           {ROLE_TABS.map((tab) => {
             const active = roleFilter === tab.id
             return (
@@ -129,7 +129,7 @@ export function UsersView() {
                   setRoleFilter(tab.id)
                   setCurrentPage(1)
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer shrink-0 ${
                   active
                     ? 'bg-white dark:bg-[#16181D] text-[#151515] dark:text-white shadow-xs'
                     : 'text-[#71717A] hover:text-[#151515] dark:hover:text-white'
@@ -156,14 +156,120 @@ export function UsersView() {
         </div>
       </div>
 
-      {/* Directory Table */}
+      {/* Directory Cards (Mobile) + Table (Desktop) */}
       <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
         className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
       >
-        <div className="overflow-x-auto">
+        <div className="sm:hidden divide-y divide-[#ECEDEF] dark:divide-white/10">
+          {loading && users.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[#71717A]">Loading directory...</div>
+          ) : users.length === 0 ? (
+            <div className="py-12 px-4 text-center space-y-2">
+              <Users size={22} className="mx-auto text-[#858585]" />
+              <p className="text-sm font-semibold text-[#151515] dark:text-white">
+                No matching users
+              </p>
+              <p className="text-xs text-[#71717A]">Try adjusting your role filter or search query.</p>
+            </div>
+          ) : (
+            users.map((u) => {
+              const isSelf = u.id === currentUser?.id
+              const isConfirming = confirmDeleteId === u.id
+              return (
+                <div key={u.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <MentorAvatar
+                        name={u.name}
+                        avatar={u.avatar}
+                        frameKey={u.equippedFrame}
+                        sizeClass="w-9 h-9 rounded-xl"
+                        textClass="text-xs"
+                        compact
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#151515] dark:text-white truncate">
+                          {u.name}
+                          {isSelf && (
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] text-[10px] font-semibold">
+                              You
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-[11px] text-[#71717A] truncate">{u.email}</p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                        u.role === 'ADMIN'
+                          ? 'bg-[#151515] text-white dark:bg-white dark:text-[#151515]'
+                          : u.role === 'MENTOR'
+                            ? 'bg-[#EFF6FF] text-[#2563EB] dark:bg-[#2563EB]/20'
+                            : 'bg-[#F5F5F6] text-[#151515] dark:bg-[#1F2229] dark:text-slate-200'
+                      }`}
+                    >
+                      {u.role}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#71717A]">
+                    <span>
+                      {u.role === 'STUDENT'
+                        ? [u.branch || 'VTU', u.semester ? `Sem ${u.semester}` : null, `Lvl ${u.level || 1}`]
+                            .filter(Boolean)
+                            .join(' · ')
+                        : u.role === 'MENTOR'
+                          ? `${u.mentorProfile?.approved ? 'Verified Mentor' : 'Pending Mentor'} · ★ ${u.mentorProfile?.rating ? u.mentorProfile.rating.toFixed(1) : 'New'}`
+                          : 'System Administrator'}
+                    </span>
+                    <span className="tabular-nums">
+                      {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
+                    </span>
+                  </div>
+
+                  {!isSelf && (
+                    <div className="flex items-center justify-end gap-2 pt-0.5">
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={deletingId === u.id}
+                            onClick={() => handleDeleteUser(u.id)}
+                            className="h-8 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            {deletingId === u.id ? 'Removing...' : 'Confirm Delete'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="h-8 px-3 rounded-lg border border-[#ECEDEF] dark:border-white/10 text-xs font-medium text-[#71717A] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(u.id)}
+                          className="h-8 px-3 rounded-lg border border-[#ECEDEF] dark:border-white/10 text-xs font-medium text-red-600 hover:bg-red-50 inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Trash2 size={13} />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })
+          )}
+        </div>
+
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] text-[11px] font-semibold uppercase tracking-wider text-[#858585]">
@@ -303,7 +409,7 @@ export function UsersView() {
         </div>
 
         {totalPages > 1 && (
-          <div className="px-5 py-3 border-t border-[#ECEDEF] dark:border-white/10 flex items-center justify-between text-xs text-[#71717A]">
+          <div className="px-4 sm:px-5 py-3 border-t border-[#ECEDEF] dark:border-white/10 flex items-center justify-between text-xs text-[#71717A]">
             <span className="tabular-nums">
               Page {currentPage} of {totalPages}
             </span>

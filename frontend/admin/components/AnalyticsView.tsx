@@ -158,8 +158,8 @@ export function AnalyticsView() {
 
           {/* Growth + Session Funnel */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <WorkspaceCard className="lg:col-span-7 p-5 sm:p-6">
-              <div className="flex items-center justify-between mb-5">
+            <WorkspaceCard className="lg:col-span-7 p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
                 <div>
                   <h2 className="text-sm font-bold text-[#151515] dark:text-white">
                     Monthly Account Growth
@@ -173,18 +173,18 @@ export function AnalyticsView() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-6 gap-3 items-end h-48 pt-2">
+              <div className="grid grid-cols-6 gap-1.5 sm:gap-3 items-end h-44 sm:h-48 pt-2">
                 {(data?.growth || []).map((pt, i) => {
                   const pct = Math.max(10, Math.round((pt.count / maxGrowth) * 100))
                   return (
                     <div
                       key={pt.month}
-                      className="flex flex-col items-center justify-end gap-2 h-full"
+                      className="flex flex-col items-center justify-end gap-1.5 sm:gap-2 h-full"
                     >
-                      <span className="text-xs font-bold text-[#151515] dark:text-white tabular-nums">
+                      <span className="text-[11px] sm:text-xs font-bold text-[#151515] dark:text-white tabular-nums">
                         {pt.count}
                       </span>
-                      <div className="w-full max-w-[44px] flex-1 bg-[#F5F5F6] dark:bg-[#1F2229] rounded-xl p-1 flex items-end overflow-hidden">
+                      <div className="w-full max-w-[36px] sm:max-w-[44px] flex-1 bg-[#F5F5F6] dark:bg-[#1F2229] rounded-xl p-1 flex items-end overflow-hidden">
                         <motion.div
                           initial={{ height: 0 }}
                           animate={{ height: `${pct}%` }}
@@ -196,14 +196,16 @@ export function AnalyticsView() {
                           className="w-full rounded-lg bg-[#2563EB]"
                         />
                       </div>
-                      <span className="text-xs font-medium text-[#71717A]">{pt.month}</span>
+                      <span className="text-[10px] sm:text-xs font-medium text-[#71717A]">
+                        {pt.month}
+                      </span>
                     </div>
                   )
                 })}
               </div>
             </WorkspaceCard>
 
-            <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-5 sm:p-6 space-y-4">
+            <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-4 sm:p-6 space-y-4">
               <div>
                 <h2 className="text-sm font-bold text-[#151515] dark:text-white">
                   Popular Mentoring Tracks
@@ -245,7 +247,7 @@ export function AnalyticsView() {
 
           {/* Top Mentors + Most Downloaded Resources */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-5 sm:p-6 space-y-4">
+            <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-4 sm:p-6 space-y-4">
               <div>
                 <h2 className="text-sm font-bold text-[#151515] dark:text-white">
                   Top Rated Mentors
@@ -292,7 +294,7 @@ export function AnalyticsView() {
               )}
             </div>
 
-            <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-5 sm:p-6 space-y-4">
+            <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-4 sm:p-6 space-y-4">
               <div>
                 <h2 className="text-sm font-bold text-[#151515] dark:text-white">
                   Most Downloaded Materials

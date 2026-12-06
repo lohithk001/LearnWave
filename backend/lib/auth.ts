@@ -186,3 +186,36 @@ export async function requireAdminSession(
   }
   return { session }
 }
+
+export async function requireMentorSession(request: NextRequest) {
+  const session = await getAuthenticatedSession(request)
+  if (!session) {
+    return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
+  }
+
+  const mentor = await db.mentors.findFirst({
+    where: { user_id: session.userId },
+    include: {
+      users: {
+        include: {
+          user_profiles: true,
+        },
+      },
+    },
+  })
+
+  if (!mentor) {
+    return { error: NextResponse.json({ error: 'Mentor not found' }, { status: 404 }) }
+  }
+
+  if (!isAdminRole(session.role) && (session.role !== 'MENTOR' || !mentor.approved)) {
+    return {
+      error: NextResponse.json(
+        { error: 'Forbidden - Approved mentor access required' },
+        { status: 403 }
+      ),
+    }
+  }
+
+  return { session, mentor }
+}

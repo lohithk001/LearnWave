@@ -81,19 +81,31 @@ export async function POST(request: NextRequest) {
       : user.user_profiles
 
     let mentorRecord = user.mentors
-    if (requestedRole === 'MENTOR' && !mentorRecord) {
-      mentorRecord = await db.mentors.create({
-        data: {
-          id: uuidv4(),
-          user_id: user.id,
-          expertise_areas: Array.isArray(expertise) ? expertise.map(String) : [],
-          hourly_rate: 0,
-          approved: false,
-          rating: 0,
-          total_sessions: 0,
-          updated_at: new Date(),
-        },
-      })
+    if (requestedRole === 'MENTOR') {
+      const normalizedExpertise = Array.isArray(expertise) ? expertise.map(String) : []
+      if (!mentorRecord) {
+        mentorRecord = await db.mentors.create({
+          data: {
+            id: uuidv4(),
+            user_id: user.id,
+            expertise_areas: normalizedExpertise,
+            hourly_rate: 0,
+            approved: false,
+            rating: 0,
+            total_sessions: 0,
+            updated_at: new Date(),
+          },
+        })
+      } else if (!mentorRecord.approved) {
+        mentorRecord = await db.mentors.update({
+          where: { user_id: user.id },
+          data: {
+            ...(normalizedExpertise.length > 0 ? { expertise_areas: normalizedExpertise } : {}),
+            approval_notes: null,
+            updated_at: new Date(),
+          },
+        })
+      }
     }
 
     const fullName = updatedProfile
@@ -131,7 +143,9 @@ export async function POST(request: NextRequest) {
         branch: updatedProfile?.branch,
         semester: updatedProfile?.semester,
         college: updatedProfile?.college,
-        mentorPending: Boolean(mentorRecord && !mentorRecord.approved),
+        mentorPending: Boolean(
+          mentorRecord && !mentorRecord.approved && mentorRecord.approval_notes !== 'REJECTED'
+        ),
         needsOnboarding,
       },
       token,

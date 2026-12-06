@@ -21,7 +21,7 @@ export function AuthLayout({ mode, onSwitchMode, children }: AuthLayoutProps) {
         initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-[1140px] min-h-[660px] bg-white rounded-[28px] p-3 sm:p-4 shadow-[0_24px_64px_rgba(11,18,32,0.06)] border border-black/[0.04] grid grid-cols-1 lg:grid-cols-12 gap-4"
+        className="w-full max-w-[1140px] lg:min-h-[660px] bg-white rounded-2xl sm:rounded-[28px] p-2.5 sm:p-4 shadow-[0_24px_64px_rgba(11,18,32,0.06)] border border-black/[0.04] grid grid-cols-1 lg:grid-cols-12 gap-4"
       >
         {/* Left Warm-Grey Illustration Panel (~43%) */}
         <motion.div
@@ -106,7 +106,7 @@ export function AuthLayout({ mode, onSwitchMode, children }: AuthLayoutProps) {
           </div>
 
           {/* Centered Form Area */}
-          <div className="w-full max-w-[400px] mx-auto my-auto py-8">
+          <div className="w-full max-w-[400px] mx-auto my-auto py-5 sm:py-8">
             {children}
           </div>
 

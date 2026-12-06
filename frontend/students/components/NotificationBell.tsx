@@ -1,19 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Bell, Megaphone } from 'lucide-react'
 import { useAuth } from '@/frontend/contexts/AuthContext'
 
 export function NotificationBell({ isDark = false }: { isDark?: boolean }) {
-  const { user } = useAuth()
+  const { user, token } = useAuth()
   const [announcements, setAnnouncements] = useState<any[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const fetchAnnouncements = async () => {
       try {
-        const token = localStorage.getItem('token')
         const res = await fetch('/api/announcements', {
-          headers: { 'Authorization': `Bearer ${token}` }
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          credentials: 'include',
         })
         if (res.ok) {
           const data = await res.json()
@@ -34,7 +35,17 @@ export function NotificationBell({ isDark = false }: { isDark?: boolean }) {
     // Poll every 2 minutes
     const interval = setInterval(fetchAnnouncements, 120000)
     return () => clearInterval(interval)
-  }, [user])
+  }, [user, token])
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   const handleOpen = () => {
     setIsOpen(!isOpen)
@@ -49,10 +60,12 @@ export function NotificationBell({ isDark = false }: { isDark?: boolean }) {
   }
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button 
+        type="button"
+        aria-label="Notifications"
         onClick={handleOpen}
-        className={`p-2 rounded-xl transition-all relative ${
+        className={`p-2 rounded-xl transition-all relative cursor-pointer ${
           isDark 
             ? 'text-[#a9a29e] hover:text-[#f4f4f0] hover:bg-[#2a2826]' 
             : 'text-[#858585] hover:text-[#151515] hover:bg-white'
@@ -69,7 +82,7 @@ export function NotificationBell({ isDark = false }: { isDark?: boolean }) {
       </button>
 
       {isOpen && (
-        <div className={`absolute right-0 top-full mt-2 w-80 rounded-2xl shadow-lg border py-2 z-50 ${
+        <div className={`fixed inset-x-3 top-[62px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-2xl shadow-lg border py-2 z-50 ${
           isDark 
             ? 'bg-[#2a2826] border-[#42413b]' 
             : 'bg-white border-[#ECEDEF]'

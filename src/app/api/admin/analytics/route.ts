@@ -22,9 +22,18 @@ export async function GET(request: NextRequest) {
     ] = await Promise.all([
       db.users.count(),
       db.users.count({ where: { role: 'STUDENT' } }),
-      db.users.count({ where: { role: 'MENTOR' } }),
+      db.users.count({
+        where: {
+          OR: [{ role: 'MENTOR' }, { mentors: { isNot: null } }],
+        },
+      }),
       db.users.count({ where: { role: 'ADMIN' } }),
-      db.mentors.count({ where: { approved: false } }),
+      db.mentors.count({
+        where: {
+          approved: false,
+          OR: [{ approval_notes: null }, { approval_notes: { not: 'REJECTED' } }],
+        },
+      }),
       db.mentors.count({ where: { approved: true } }),
       db.bookings.count(),
       db.bookings.count({ where: { status: 'COMPLETED' } }),

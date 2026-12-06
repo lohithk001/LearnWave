@@ -1,34 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/backend/lib/db'
-import { getTokenFromRequest, verifyToken } from '@/backend/lib/auth'
+import { requireMentorSession } from '@/backend/lib/auth'
 
 export async function GET(request: NextRequest) {
     try {
-        const token = getTokenFromRequest(request)
-        if (!token) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-        }
-
-        const decoded = await verifyToken(token)
-        if (!decoded) {
-            return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
-        }
-
-        const userId = decoded.userId as string
-
-        // 1. Get the mentor record for this user
-        const mentor = await db.mentors.findUnique({
-            where: { id: userId } // In this schema, it seems mentors.id might be linked to users.id OR we query by users.id
-        })
-
-        // Fallback: search by user_id if the direct ID doesn't match
-        const actualMentor = mentor || await db.mentors.findFirst({
-            where: { user_id: userId }
-        })
-
-        if (!actualMentor) {
-            return NextResponse.json({ error: 'Mentor not found' }, { status: 404 })
-        }
+        const authResult = await requireMentorSession(request)
+        if (authResult.error) return authResult.error
+        const actualMentor = authResult.mentor
 
         // 2. Fetch bookings for this mentor
         const bookings = await db.bookings.findMany({
@@ -82,16 +60,22 @@ export async function GET(request: NextRequest) {
 // Handler for approving/rejecting sessions
 export async function PATCH(request: NextRequest) {
     try {
-        const token = getTokenFromRequest(request)
-        if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-        const decoded = await verifyToken(token)
+        const authResult = await requireMentorSession(request)
+        if (authResult.error) return authResult.error
+        const { mentor } = authResult
 
         const body = await request.json()
         const { sessionId, status, meetingLink } = body
 
         if (!sessionId || !status) {
             return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+        }
+
+        const existingBooking = await db.bookings.findUnique({
+            where: { id: sessionId }
+        })
+        if (!existingBooking || existingBooking.mentor_id !== mentor.id) {
+            return NextResponse.json({ error: 'Session booking not found' }, { status: 404 })
         }
 
         let dbStatus = status.toUpperCase()

@@ -114,7 +114,7 @@ export function SettingsView() {
       </div>
 
       {/* Horizontal Underline Tabs */}
-      <div className="flex items-center gap-6 border-b border-[#ECEDEF] dark:border-white/10 mb-6">
+      <div className="flex items-center gap-5 sm:gap-6 border-b border-[#ECEDEF] dark:border-white/10 mb-6 overflow-x-auto whitespace-nowrap">
         {TABS.map((tab) => {
           const active = activeTab === tab.id
           return (
@@ -122,7 +122,7 @@ export function SettingsView() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`relative pb-3 text-[13px] transition-colors cursor-pointer ${
+              className={`relative pb-3 text-[13px] transition-colors cursor-pointer shrink-0 ${
                 active
                   ? 'font-semibold text-[#151515] dark:text-white'
                   : 'font-medium text-[#71717A] hover:text-[#151515] dark:hover:text-white'
@@ -225,13 +225,13 @@ export function SettingsView() {
                       aria-checked={on}
                       aria-label={item.label}
                       onClick={() => setGeneral((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
-                      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors cursor-pointer ${
                         on ? 'bg-[#2563EB]' : 'bg-[#D4D4D8] dark:bg-white/20'
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
-                          on ? 'translate-x-4.5' : 'translate-x-0.5'
+                        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
+                          on ? 'translate-x-5.5' : 'translate-x-0.5'
                         }`}
                       />
                     </button>
@@ -244,7 +244,7 @@ export function SettingsView() {
               <button
                 type="submit"
                 disabled={saving === 'general'}
-                className="h-9 px-4 rounded-lg bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto justify-center h-10 sm:h-9 px-4 rounded-lg bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {saving === 'general' && <Loader2 size={13} className="animate-spin" />}
                 <span>Save configuration</span>
@@ -313,13 +313,13 @@ export function SettingsView() {
                     onClick={() =>
                       setFeatures((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
                     }
-                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors cursor-pointer ${
                       on ? 'bg-[#2563EB]' : 'bg-[#D4D4D8] dark:bg-white/20'
                     }`}
                   >
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
-                        on ? 'translate-x-4.5' : 'translate-x-0.5'
+                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
+                        on ? 'translate-x-5.5' : 'translate-x-0.5'
                       }`}
                     />
                   </button>
@@ -331,7 +331,7 @@ export function SettingsView() {
               <button
                 type="submit"
                 disabled={saving === 'features'}
-                className="h-9 px-4 rounded-lg bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                className="w-full sm:w-auto justify-center h-10 sm:h-9 px-4 rounded-lg bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {saving === 'features' && <Loader2 size={13} className="animate-spin" />}
                 <span>Save feature toggles</span>

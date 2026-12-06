@@ -46,13 +46,13 @@ export default function AdminProfilePage() {
           />
 
           {/* Clean Hero Summary Card */}
-          <div className="rounded-2xl border border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-            <div className="flex items-center gap-4 min-w-0">
+          <div className="rounded-2xl border border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-5">
+            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 w-full sm:w-auto">
               <FramedAvatar
                 name={user.name || 'LearnWave Admin'}
                 avatarUrl={user.avatarUrl}
                 frameKey={user.equippedFrame}
-                sizeClass="w-20 h-20"
+                sizeClass="w-16 h-16 sm:w-20 sm:h-20"
                 roundedClass="rounded-2xl"
                 textClass="text-xl"
               />
@@ -74,7 +74,7 @@ export default function AdminProfilePage() {
             <button
               type="button"
               onClick={logout}
-              className="h-9 px-3.5 rounded-xl border border-red-200 dark:border-red-900/50 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              className="w-full sm:w-auto justify-center h-9 px-3.5 rounded-xl border border-red-200 dark:border-red-900/50 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <LogOut size={13} />
               <span>Sign out</span>
@@ -110,7 +110,7 @@ export default function AdminProfilePage() {
                 key={item.href}
                 type="button"
                 onClick={() => router.push(item.href)}
-                className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-[#FAFAFB] dark:hover:bg-[#1F2229]/45 transition-colors text-left cursor-pointer"
+                className="w-full px-4 sm:px-5 py-4 flex items-center justify-between gap-3 sm:gap-4 hover:bg-[#FAFAFB] dark:hover:bg-[#1F2229]/45 transition-colors text-left cursor-pointer"
               >
                 <div>
                   <div className="text-xs sm:text-sm font-semibold text-[#151515] dark:text-white flex items-center gap-2">

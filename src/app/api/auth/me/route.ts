@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
       include: {
         user_profiles: true,
         user_progress: true,
+        mentors: true,
         user_cosmetics: {
           where: { equipped: true, cosmetics: { type: 'FRAME' } },
           include: { cosmetics: true },
@@ -56,6 +57,16 @@ export async function GET(request: NextRequest) {
       level: user.user_progress?.level || 1,
       equippedTitle: user.user_profiles?.equipped_title || 'Newcomer',
       equippedFrame,
+      mentorPending: Boolean(
+        user.mentors && !user.mentors.approved && user.mentors.approval_notes !== 'REJECTED'
+      ),
+      mentorProfile: user.mentors
+        ? {
+            approved: user.mentors.approved,
+            approvalNotes: user.mentors.approval_notes || null,
+            rating: Number(user.mentors.rating),
+          }
+        : undefined,
     }
 
     const token = await generateToken({

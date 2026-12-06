@@ -55,9 +55,8 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
   const fetchDashboardData = async () => {
     try {
       const response = await fetch('/api/mentor/dashboard', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: 'include',
       })
       if (response.ok) {
         const result = await response.json()
@@ -71,8 +70,8 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
   }
 
   useEffect(() => {
-    fetchDashboardData()
-  }, [])
+    if (user) fetchDashboardData()
+  }, [user, token])
 
   if (loading) {
     return (
@@ -98,27 +97,27 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
   ]
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto px-4 md:px-8 py-6">
+    <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto px-1 sm:px-4 md:px-8 py-2 sm:py-6">
       {/* Top Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-black text-[#1E1B4B] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-[#1E1B4B] tracking-tight">
             Your Analytical Board
           </h1>
-          <p className="text-[#8E93B0] font-medium mt-1">
+          <p className="text-xs sm:text-sm text-[#8E93B0] font-medium mt-1">
             Track student progress, session bookings, and learning resources.
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2.5 sm:gap-3 w-full md:w-auto">
           <Button
             variant="outline"
-            className="border-[#DDE3EA] hover:bg-white/80 text-[#1E1B4B] font-bold rounded-xl px-5"
+            className="border-[#DDE3EA] hover:bg-white/80 text-[#1E1B4B] font-bold rounded-xl px-4 sm:px-5 flex-1 sm:flex-none"
             onClick={fetchDashboardData}
           >
             <RefreshCw className="mr-2 h-4 w-4 text-[#8E93B0]" /> Sync Data
           </Button>
           <Button
-            className="bg-[#5C59E8] hover:bg-[#4E4BC6] text-white rounded-xl px-5 font-bold shadow-lg transition-all active:scale-95"
+            className="bg-[#5C59E8] hover:bg-[#4E4BC6] text-white rounded-xl px-4 sm:px-5 font-bold shadow-lg transition-all active:scale-95 flex-1 sm:flex-none"
             onClick={() => onNavigate('sessions')}
           >
             <Calendar className="mr-2 h-4 w-4" /> Schedule Session
@@ -127,32 +126,32 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
       </div>
 
       {/* Main Smart User Distribution Gradient Banner */}
-      <div className="bg-gradient-to-br from-[#111026] via-[#0D0B1F] to-[#050410] border border-white/5 rounded-[32px] p-8 md:p-10 shadow-2xl text-white relative overflow-hidden">
+      <div className="bg-gradient-to-br from-[#111026] via-[#0D0B1F] to-[#050410] border border-white/5 rounded-2xl sm:rounded-[32px] p-5 sm:p-8 md:p-10 shadow-2xl text-white relative overflow-hidden">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-[#5C59E8]/10 to-transparent blur-[120px] pointer-events-none rounded-full" />
         
-        <div className="relative z-10 space-y-8">
+        <div className="relative z-10 space-y-6 sm:space-y-8">
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-white/90">Smart User Distribution</h2>
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white/90">Smart User Distribution</h2>
             <p className="text-xs text-[#8E93B0] mt-1 max-w-xl">
               Real-time synchronization of your mentorship impact, overall user reach, and aggregated performance indicators.
             </p>
           </div>
 
           {/* Metrics Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-6 pt-4 border-t border-white/5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-6 pt-4 border-t border-white/5">
             {[
-              { label: 'Total Earnings', value: `$${mentor?.totalEarnings || 0}`, icon: DollarSign },
+              { label: 'Total Earnings', value: `₹${mentor?.totalEarnings || 0}`, icon: DollarSign },
               { label: 'Total Students', value: mentor?.totalStudents || 0, icon: Users },
               { label: 'Avg Rating', value: mentor?.rating || '4.5', icon: Star },
               { label: 'Total Sessions', value: mentor?.totalSessions || 0, icon: TrendingUp },
               { label: 'Active Hours', value: (mentor?.totalSessions || 0) * 1.5, icon: Clock }
             ].map((stat, i) => (
-              <div key={i} className="space-y-2 p-4 rounded-2xl bg-white/5 border border-white/5 backdrop-blur-sm">
-                <div className="flex items-center justify-between text-[#8E93B0]">
-                  <span className="text-[10px] font-black uppercase tracking-widest">{stat.label}</span>
-                  <stat.icon size={14} className="text-[#5C59E8]" />
+              <div key={i} className="space-y-1.5 sm:space-y-2 p-3 sm:p-4 rounded-2xl bg-white/5 border border-white/5 backdrop-blur-sm">
+                <div className="flex items-center justify-between text-[#8E93B0] gap-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider sm:tracking-widest truncate">{stat.label}</span>
+                  <stat.icon size={14} className="text-[#5C59E8] shrink-0" />
                 </div>
-                <div className="text-2xl font-black text-white tracking-tight">{stat.value}</div>
+                <div className="text-xl sm:text-2xl font-black text-white tracking-tight">{stat.value}</div>
               </div>
             ))}
           </div>
@@ -160,11 +159,11 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
       </div>
 
       {/* Charts / Heatmap Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
         {/* Heatmap Activity Container */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="bg-white border-[#DDE3EA] rounded-[24px] shadow-sm overflow-hidden p-6">
-            <div className="flex justify-between items-center mb-6">
+          <Card className="bg-white border-[#DDE3EA] rounded-[24px] shadow-sm overflow-hidden p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 sm:mb-6">
               <div>
                 <CardTitle className="text-lg font-black text-[#1E1B4B]">Contributors Activity</CardTitle>
                 <CardDescription className="text-xs text-[#8E93B0]">Active contributions in mentoring sessions & chat interactions</CardDescription>
@@ -259,23 +258,61 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
         </div>
       </div>
 
-      {/* User Insight / Roster Table */}
-      <Card className="bg-white border-[#DDE3EA] rounded-[28px] shadow-sm overflow-hidden">
-        <CardHeader className="p-8 border-b border-[#F4F6F8] flex flex-row justify-between items-center">
+      {/* User Insight / Roster Card + Table */}
+      <Card className="bg-white border-[#DDE3EA] rounded-2xl sm:rounded-[28px] shadow-sm overflow-hidden">
+        <CardHeader className="p-5 sm:p-8 border-b border-[#F4F6F8] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
-            <CardTitle className="text-xl font-black text-[#1E1B4B]">User Insight</CardTitle>
+            <CardTitle className="text-lg sm:text-xl font-black text-[#1E1B4B]">User Insight</CardTitle>
             <CardDescription className="text-xs text-[#8E93B0]">Consolidated analysis of students assigned or currently booking sessions</CardDescription>
           </div>
           <Button
             variant="ghost"
-            className="text-[#5C59E8] font-bold flex items-center gap-1 hover:bg-[#5C59E8]/5 rounded-xl h-10 px-4"
+            className="text-[#5C59E8] font-bold flex items-center gap-1 hover:bg-[#5C59E8]/5 rounded-xl h-9 px-3 sm:px-4 self-end sm:self-auto"
             onClick={() => onNavigate('students')}
           >
             Manage Students <ChevronRight size={16} />
           </Button>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="sm:hidden divide-y divide-[#F4F6F8]">
+            {recentSessions.length === 0 ? (
+              <div className="py-10 px-4 text-center text-[#8E93B0] font-semibold text-sm">
+                No student insights compiled yet. New bookings will initialize data records.
+              </div>
+            ) : (
+              recentSessions.map((session: any) => (
+                <div key={session.id} className="p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-[#5C59E8]/10 text-[#5C59E8] flex items-center justify-center font-black text-sm shrink-0">
+                        {session.studentName[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#1E1B4B] text-sm truncate">{session.studentName}</p>
+                        <p className="text-[11px] text-[#8E93B0] font-medium">
+                          {format(new Date(session.scheduledAt), 'MMM d, h:mm a')}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge className={`${session.status === 'CONFIRMED' ? 'bg-[#5C59E8]/10 text-[#5C59E8]' :
+                        session.status === 'PENDING' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-50 text-red-600'
+                      } border-none font-bold rounded-lg px-2.5 py-1 text-[10px] shrink-0`}>
+                      {session.status}
+                    </Badge>
+                  </div>
+                  <Button
+                    size="sm"
+                    className="w-full bg-[#F4F6F8] hover:bg-[#5C59E8] hover:text-white text-[#1E1B4B] rounded-xl px-4 font-bold h-9 transition-all"
+                    onClick={() => onNavigate('messages')}
+                  >
+                    <MessageSquare size={14} className="mr-1.5" /> Message Student
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="bg-slate-50 border-b border-[#F4F6F8] text-left">

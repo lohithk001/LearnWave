@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/backend/lib/db'
-import { verifyToken, getTokenFromRequest } from '@/backend/lib/auth'
+import { requireMentorSession } from '@/backend/lib/auth'
 import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
 
@@ -8,19 +8,13 @@ import { join } from 'path'
 // Fetch resources uploaded by the logged-in mentor
 export async function GET(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'MENTOR') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const authResult = await requireMentorSession(request)
+    if (authResult.error) return authResult.error
+    const { session } = authResult
 
     const resources = await db.resources.findMany({
       where: {
-        uploaded_by: decoded.userId
+        uploaded_by: session.userId
       },
       orderBy: {
         created_at: 'desc'
@@ -38,16 +32,9 @@ export async function GET(request: NextRequest) {
 // Upload a new resource/library item (defaults to pending admin approval)
 export async function POST(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const decoded = await verifyToken(token)
-    console.log('MENTOR RESOURCES POST - token:', token ? token.substring(0, 15) + '...' : null, 'decoded:', decoded)
-    if (!decoded || decoded.role !== 'MENTOR') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const authResult = await requireMentorSession(request)
+    if (authResult.error) return authResult.error
+    const { session } = authResult
 
     const formData = await request.formData()
     const title = formData.get('title') as string
@@ -99,7 +86,7 @@ export async function POST(request: NextRequest) {
         fileName: file.name,
         fileUrl: `/api/uploads/resources/${fileName}`,
         fileSize: file.size,
-        uploaded_by: decoded.userId,
+        uploaded_by: session.userId,
         is_approved: false, // Mentor uploads always require approval
         is_library,
         scheme: is_library ? null : (scheme || '2025'),
@@ -114,7 +101,7 @@ export async function POST(request: NextRequest) {
       global.io.to('admin-notifications').emit('mentor-resource-uploaded', {
         resourceId: resource.id,
         title: resource.title,
-        uploadedBy: decoded.userId,
+        uploadedBy: session.userId,
         timestamp: new Date().toISOString()
       })
     }
@@ -130,15 +117,9 @@ export async function POST(request: NextRequest) {
 // Delete resource uploaded by the current mentor
 export async function DELETE(request: NextRequest) {
   try {
-    const token = getTokenFromRequest(request)
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const decoded = await verifyToken(token)
-    if (!decoded || decoded.role !== 'MENTOR') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    const authResult = await requireMentorSession(request)
+    if (authResult.error) return authResult.error
+    const { session } = authResult
 
     const { searchParams } = new URL(request.url)
     const resourceId = searchParams.get('id')
@@ -153,7 +134,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Security check: Only allow deleting own uploaded resource
-    if (existing.uploaded_by !== decoded.userId) {
+    if (existing.uploaded_by !== session.userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 

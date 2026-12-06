@@ -132,11 +132,14 @@ export function DashboardView({ setView }: { setView?: (view: string) => void })
     },
     {
       label: 'Pending Mentor Queue',
-      value: String(pendingMentors.length || analytics?.overview.pendingMentors || 0),
-      sub: pendingMentors.length > 0 ? 'Applications ready for review' : 'All mentor applications processed',
+      value: String(analytics?.overview.pendingMentors ?? pendingMentors.length),
+      sub:
+        (analytics?.overview.pendingMentors ?? pendingMentors.length) > 0
+          ? 'Applications ready for review'
+          : 'All mentor applications processed',
       icon: Clock,
       target: 'mentors',
-      highlight: pendingMentors.length > 0,
+      highlight: (analytics?.overview.pendingMentors ?? pendingMentors.length) > 0,
     },
     {
       label: 'Resource Downloads',
@@ -196,12 +199,12 @@ export function DashboardView({ setView }: { setView?: (view: string) => void })
           {kpis.map((item) => {
             const Icon = item.icon
             return (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => navigateTarget(item.target)}
-                className="group text-left rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 hover:border-[#2563EB]/45 p-5 transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_28px_rgba(15,23,42,0.05)] cursor-pointer space-y-3"
-              >
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => navigateTarget(item.target)}
+                  className="group text-left rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 hover:border-[#2563EB]/45 p-4 sm:p-5 transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_28px_rgba(15,23,42,0.05)] cursor-pointer space-y-2.5 sm:space-y-3"
+                >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#71717A]">{item.label}</span>
                   <span
@@ -231,7 +234,7 @@ export function DashboardView({ setView }: { setView?: (view: string) => void })
         {/* Left 8 Cols: Mentor Approval Queue + Monthly Registration Snapshot */}
         <div className="lg:col-span-8 space-y-5">
           <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-            <div className="px-5 py-4 border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] flex items-center justify-between gap-3">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-[#151515] dark:text-white">
                   Mentor Approval Queue
@@ -265,7 +268,7 @@ export function DashboardView({ setView }: { setView?: (view: string) => void })
                 {pendingMentors.slice(0, 5).map((mentor) => (
                   <div
                     key={mentor.id}
-                    className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[#FAFAFB] dark:hover:bg-[#1F2229]/40 transition-colors"
+                    className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 sm:gap-4 hover:bg-[#FAFAFB] dark:hover:bg-[#1F2229]/40 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <MentorAvatar
@@ -301,8 +304,8 @@ export function DashboardView({ setView }: { setView?: (view: string) => void })
           </div>
 
           {/* Registration Growth Card */}
-          <WorkspaceCard className="p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
+          <WorkspaceCard className="p-4 sm:p-6">
+            <div className="flex items-center justify-between mb-4 gap-2">
               <div>
                 <h2 className="text-sm font-bold text-[#151515] dark:text-white">
                   6-Month Sign-Up Velocity
@@ -317,21 +320,21 @@ export function DashboardView({ setView }: { setView?: (view: string) => void })
             {growthPoints.length === 0 ? (
               <p className="text-xs text-[#71717A] py-6 text-center">No registration data yet.</p>
             ) : (
-              <div className="grid grid-cols-6 gap-3 items-end pt-3 h-36">
+              <div className="grid grid-cols-6 gap-1.5 sm:gap-3 items-end pt-3 h-36">
                 {growthPoints.map((pt) => {
                   const pct = Math.max(12, Math.round((pt.count / maxGrowth) * 100))
                   return (
-                    <div key={pt.month} className="flex flex-col items-center gap-2 h-full justify-end">
+                    <div key={pt.month} className="flex flex-col items-center gap-1.5 sm:gap-2 h-full justify-end">
                       <span className="text-[11px] font-semibold text-[#151515] dark:text-white tabular-nums">
                         {pt.count}
                       </span>
-                      <div className="w-full max-w-[38px] flex-1 bg-[#F5F5F6] dark:bg-[#1F2229] rounded-xl flex items-end overflow-hidden p-1">
+                      <div className="w-full max-w-[34px] sm:max-w-[38px] flex-1 bg-[#F5F5F6] dark:bg-[#1F2229] rounded-xl flex items-end overflow-hidden p-1">
                         <div
                           className="w-full rounded-lg bg-[#2563EB] transition-all duration-500"
                           style={{ height: `${pct}%` }}
                         />
                       </div>
-                      <span className="text-[11px] font-medium text-[#71717A]">{pt.month}</span>
+                      <span className="text-[10px] sm:text-[11px] font-medium text-[#71717A]">{pt.month}</span>
                     </div>
                   )
                 })}
@@ -342,7 +345,7 @@ export function DashboardView({ setView }: { setView?: (view: string) => void })
 
         {/* Right 4 Cols: Platform Health & Quick Actions */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-5 space-y-4">
+          <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#151515] dark:text-white">System Health</h2>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
@@ -371,7 +374,7 @@ export function DashboardView({ setView }: { setView?: (view: string) => void })
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#FAFAFB] dark:bg-[#121419] border border-[#ECEDEF] dark:border-white/10 p-5 space-y-3">
+          <div className="rounded-2xl bg-[#FAFAFB] dark:bg-[#121419] border border-[#ECEDEF] dark:border-white/10 p-4 sm:p-5 space-y-3">
             <h2 className="text-sm font-bold text-[#151515] dark:text-white">
               Quick Operations
             </h2>

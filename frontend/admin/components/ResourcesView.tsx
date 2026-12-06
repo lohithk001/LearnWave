@@ -238,7 +238,7 @@ export function ResourcesView() {
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 w-fit">
+        <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 max-w-full overflow-x-auto whitespace-nowrap">
           {(['ALL', 'APPROVED', 'PENDING'] as const).map((tab) => {
             const active = statusFilter === tab
             return (
@@ -246,7 +246,7 @@ export function ResourcesView() {
                 key={tab}
                 type="button"
                 onClick={() => setStatusFilter(tab)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer shrink-0 ${
                   active
                     ? 'bg-white dark:bg-[#16181D] text-[#151515] dark:text-white shadow-xs'
                     : 'text-[#71717A] hover:text-[#151515] dark:hover:text-white'
@@ -270,9 +270,117 @@ export function ResourcesView() {
         </div>
       </div>
 
-      {/* Resource Table */}
+      {/* Resource Cards (Mobile) + Table (Desktop) */}
       <div className="rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-        <div className="overflow-x-auto">
+        <div className="sm:hidden divide-y divide-[#ECEDEF] dark:divide-white/10">
+          {loading && filtered.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[#71717A]">Loading library...</div>
+          ) : filtered.length === 0 ? (
+            <div className="py-12 px-4 text-center space-y-2">
+              <FileText size={22} className="mx-auto text-[#858585]" />
+              <p className="text-sm font-semibold text-[#151515] dark:text-white">
+                No matching resources
+              </p>
+            </div>
+          ) : (
+            filtered.map((res) => (
+              <div key={res.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#F5F5F6] dark:bg-[#1F2229] flex items-center justify-center text-[#151515] dark:text-white shrink-0">
+                      <FileText size={16} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#151515] dark:text-white truncate">
+                        {res.title}
+                      </p>
+                      <p className="text-[11px] text-[#71717A] truncate">
+                        {res.subject} ·{' '}
+                        {res.is_library
+                          ? 'Virtual Library'
+                          : [res.branch || 'VTU', res.semester ? `Sem ${res.semester}` : null]
+                              .filter(Boolean)
+                              .join(' · ')}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                      res.is_approved
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                    }`}
+                  >
+                    {res.is_approved ? 'Approved' : 'Pending'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-[#71717A] tabular-nums">
+                  <span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#F5F5F6] dark:bg-[#1F2229] font-semibold text-[#151515] dark:text-white mr-1.5">
+                      {res.type}
+                    </span>
+                    {formatSize(res.fileSize)}
+                  </span>
+                  <span>{new Date(res.created_at).toLocaleDateString()}</span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {confirmDeleteId === res.id ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(res.id)}
+                        className="h-8 px-3 rounded-lg bg-red-600 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Confirm Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="h-8 px-3 rounded-lg border border-[#ECEDEF] text-xs font-medium text-[#71717A] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {!res.is_approved && (
+                        <button
+                          type="button"
+                          onClick={() => handleApprove(res.id)}
+                          className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Check size={13} />
+                          <span>Approve</span>
+                        </button>
+                      )}
+                      <a
+                        href={getDownloadUrl(res.fileUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="h-8 px-3 rounded-lg border border-[#ECEDEF] dark:border-white/10 text-xs font-medium text-[#151515] dark:text-white inline-flex items-center gap-1"
+                      >
+                        <Download size={13} />
+                        <span>Download</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(res.id)}
+                        className="h-8 px-3 rounded-lg border border-red-200 dark:border-red-900/50 text-xs font-medium text-red-600 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 size={13} />
+                        <span>Delete</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] text-[11px] font-semibold uppercase tracking-wider text-[#858585]">
@@ -415,7 +523,7 @@ export function ResourcesView() {
       {/* Centered Spring Upload Modal */}
       <AnimatePresence>
         {uploadDialogOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -431,7 +539,7 @@ export function ResourcesView() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-              className="relative z-10 w-full max-w-lg rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 shadow-2xl p-6 space-y-4 max-h-[88vh] overflow-y-auto"
+              className="relative z-10 w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92dvh] overflow-y-auto"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -494,7 +602,7 @@ export function ResourcesView() {
 
                 {!isLibrary && (
                   <>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-[#52525B]">VTU Scheme</label>
                         <select
@@ -522,7 +630,7 @@ export function ResourcesView() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <label className="text-xs font-medium text-[#52525B]">Semester</label>
                         <select

@@ -146,7 +146,7 @@ export function AnnouncementsView() {
       />
 
       {/* Audience Filter Pills */}
-      <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 w-fit">
+      <div className="inline-flex items-center p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 max-w-full overflow-x-auto whitespace-nowrap">
         {AUDIENCE_FILTERS.map((f) => {
           const active = filter === f
           return (
@@ -154,7 +154,7 @@ export function AnnouncementsView() {
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer shrink-0 ${
                 active
                   ? 'bg-white dark:bg-[#16181D] text-[#151515] dark:text-white shadow-xs'
                   : 'text-[#71717A] hover:text-[#151515] dark:hover:text-white'
@@ -265,10 +265,10 @@ export function AnnouncementsView() {
         </div>
       )}
 
-      {/* Centered Spring Create Modal */}
+      {/* Centered / Bottom-Sheet Spring Create Modal */}
       <AnimatePresence>
         {createDialogOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -284,7 +284,7 @@ export function AnnouncementsView() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-              className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 shadow-2xl p-6 space-y-4"
+              className="relative z-10 w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 shadow-2xl p-4 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -316,7 +316,7 @@ export function AnnouncementsView() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-[#52525B]">Audience</label>
                     <select
