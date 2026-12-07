@@ -99,9 +99,11 @@ export function FloatingDock({
   const hasCustomFrame = Boolean(frameSpec.key)
   const activeRingRadius = isIllustrated ? 'rounded-full' : 'rounded-[13px]'
 
-  const mobilePrimary = primaryItems.slice(0, 3)
+  const allNavItems = [...primaryItems, ...secondaryItems]
+  const mobileBarItems = allNavItems.slice(0, 4)
+  const mobileMoreItems = allNavItems.slice(4)
   const mobileDrawerHasActive =
-    secondaryItems.some((item) => item.id === activeId) || settingsActive || messagesActive
+    mobileMoreItems.some((item) => item.id === activeId) || settingsActive || messagesActive
 
   const handleMobileSelect = (fn: () => void) => {
     setMobileMoreOpen(false)
@@ -247,9 +249,9 @@ export function FloatingDock({
                 </button>
               </div>
 
-              {secondaryItems.length > 0 && (
+              {mobileMoreItems.length > 0 && (
                 <div className="grid grid-cols-2 gap-2">
-                  {secondaryItems.map((item) => {
+                  {mobileMoreItems.map((item) => {
                     const active = activeId === item.id
                     return (
                       <button
@@ -276,7 +278,11 @@ export function FloatingDock({
                 </div>
               )}
 
-              <div className="pt-2 border-t border-[#ECEDEF] dark:border-white/10 grid grid-cols-2 gap-2">
+              <div
+                className={`pt-2 border-t border-[#ECEDEF] dark:border-white/10 grid gap-2 ${
+                  showMessages && onMessagesClick ? 'grid-cols-2' : 'grid-cols-1'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => handleMobileSelect(onSettingsClick)}
@@ -290,7 +296,7 @@ export function FloatingDock({
                   <span className="text-xs font-semibold">Settings</span>
                 </button>
 
-                {showMessages && onMessagesClick ? (
+                {showMessages && onMessagesClick && (
                   <button
                     type="button"
                     onClick={() => handleMobileSelect(onMessagesClick)}
@@ -302,27 +308,6 @@ export function FloatingDock({
                   >
                     <DockChatDotsIcon size={18} />
                     <span className="text-xs font-semibold">Messages</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleMobileSelect(onProfileClick)}
-                    className={`flex items-center gap-2.5 min-h-[44px] px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
-                      profileActive
-                        ? 'bg-[#2563EB] text-white'
-                        : 'bg-[#F5F5F6] dark:bg-[#1F2229] text-[#151515] dark:text-white'
-                    }`}
-                  >
-                    <FramedAvatar
-                      name={userName || initials || 'Profile'}
-                      avatarUrl={avatarUrl}
-                      frameKey={frameKey}
-                      sizeClass="w-6 h-6"
-                      roundedClass="rounded-lg"
-                      textClass="text-[10px] font-bold"
-                      fallbackClass="bg-[#151515] text-white"
-                    />
-                    <span className="text-xs font-semibold truncate">Profile</span>
                   </button>
                 )}
               </div>
@@ -336,8 +321,13 @@ export function FloatingDock({
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-2.5 inset-x-2.5 z-50 pb-[env(safe-area-inset-bottom)] pointer-events-none"
       >
-        <div className="pointer-events-auto max-w-md mx-auto bg-white/95 dark:bg-[#16181D]/95 backdrop-blur-xl border border-[#ECEDEF] dark:border-white/10 rounded-[22px] px-2 py-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.12)] grid grid-cols-5 items-center gap-1">
-          {mobilePrimary.map((item) => {
+        <div
+          className="pointer-events-auto max-w-md mx-auto bg-white/95 dark:bg-[#16181D]/95 backdrop-blur-xl border border-[#ECEDEF] dark:border-white/10 rounded-[22px] px-2 py-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.12)] grid items-center gap-1"
+          style={{
+            gridTemplateColumns: `repeat(${mobileBarItems.length + 1}, minmax(0, 1fr))`,
+          }}
+        >
+          {mobileBarItems.map((item) => {
             const isActive = activeId === item.id
             return (
               <button
@@ -373,31 +363,6 @@ export function FloatingDock({
           >
             <LayoutGrid size={18} />
             <span className="text-[10px] font-semibold leading-none">More</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleMobileSelect(onProfileClick)}
-            aria-label="Profile"
-            aria-current={profileActive ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center gap-1 min-h-[48px] px-1 py-1 rounded-[14px] transition-all cursor-pointer ${
-              profileActive
-                ? 'bg-[#EFF6FF] dark:bg-[#2563EB]/20 text-[#2563EB]'
-                : 'text-[#52525B] dark:text-slate-300 hover:bg-[#F5F5F6] dark:hover:bg-[#1F2229]'
-            }`}
-          >
-            <FramedAvatar
-              name={userName || initials || 'Profile'}
-              avatarUrl={avatarUrl}
-              frameKey={frameKey}
-              sizeClass={isIllustrated ? 'w-6 h-6' : 'w-6 h-6'}
-              roundedClass="rounded-lg"
-              textClass="text-[10px] font-bold"
-              fallbackClass="bg-[#151515] text-white"
-            />
-            <span className="text-[10px] font-semibold leading-none truncate max-w-full">
-              Profile
-            </span>
           </button>
         </div>
       </nav>

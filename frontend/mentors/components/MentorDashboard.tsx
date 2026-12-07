@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/frontend/components/ui/card'
 import { Button } from '@/frontend/components/ui/button'
 import { Badge } from '@/frontend/components/ui/badge'
@@ -24,11 +25,19 @@ import { format } from 'date-fns'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
 
 interface MentorDashboardProps {
-  onNavigate: (page: string) => void
+  onNavigate?: (page: string) => void
 }
 
 export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
   const { user, token } = useAuth()
+  const router = useRouter()
+  const navigateTo = (page: string) => {
+    if (onNavigate) {
+      onNavigate(page)
+    } else {
+      router.push(page === 'dashboard' ? '/mentor/dashboard' : `/mentor/${page}`)
+    }
+  }
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [heatmapData, setHeatmapData] = useState<any[]>([])
@@ -118,7 +127,7 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
           </Button>
           <Button
             className="bg-[#5C59E8] hover:bg-[#4E4BC6] text-white rounded-xl px-4 sm:px-5 font-bold shadow-lg transition-all active:scale-95 flex-1 sm:flex-none"
-            onClick={() => onNavigate('sessions')}
+            onClick={() => navigateTo('sessions')}
           >
             <Calendar className="mr-2 h-4 w-4" /> Schedule Session
           </Button>
@@ -268,7 +277,7 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
           <Button
             variant="ghost"
             className="text-[#5C59E8] font-bold flex items-center gap-1 hover:bg-[#5C59E8]/5 rounded-xl h-9 px-3 sm:px-4 self-end sm:self-auto"
-            onClick={() => onNavigate('students')}
+            onClick={() => navigateTo('students')}
           >
             Manage Students <ChevronRight size={16} />
           </Button>
@@ -303,7 +312,7 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
                   <Button
                     size="sm"
                     className="w-full bg-[#F4F6F8] hover:bg-[#5C59E8] hover:text-white text-[#1E1B4B] rounded-xl px-4 font-bold h-9 transition-all"
-                    onClick={() => onNavigate('messages')}
+                    onClick={() => navigateTo('messages')}
                   >
                     <MessageSquare size={14} className="mr-1.5" /> Message Student
                   </Button>
@@ -358,7 +367,7 @@ export function MentorDashboard({ onNavigate }: MentorDashboardProps) {
                         <Button
                           size="sm"
                           className="bg-[#F4F6F8] hover:bg-[#5C59E8] hover:text-white text-[#1E1B4B] rounded-xl px-4 font-bold h-9 transition-all"
-                          onClick={() => onNavigate('messages')}
+                          onClick={() => navigateTo('messages')}
                         >
                           <MessageSquare size={14} className="mr-1.5" /> Message
                         </Button>

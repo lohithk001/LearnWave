@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Mail, Lock, Loader2, Check, KeyRound, ArrowLeft, ArrowRight } from 'lucide-react'
@@ -11,6 +10,7 @@ import { useAuth } from '@/frontend/contexts/AuthContext'
 import { AuthInput } from './AuthInput'
 import { AuthSocialButton } from './AuthSocialButton'
 import { extractClerkError, runWithFreshClerkSession } from './clerk-errors'
+import { resolvePostLoginDestination } from './post-login-handoff'
 
 const ROLES = [
   { value: 'STUDENT', label: 'Student' },
@@ -30,6 +30,8 @@ export function SignInForm() {
   const [secondFactorStrategy, setSecondFactorStrategy] = useState<'email_code' | 'totp'>('totp')
   const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [loadingText, setLoadingText] = useState('Signing in...')
+  const [continuingSession, setContinuingSession] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
   const { isLoaded, signIn, setActive } = useSignIn()
@@ -39,8 +41,31 @@ export function SignInForm() {
   const shouldReduceMotion = useReducedMotion()
   const signedInEmail = clerkUser?.primaryEmailAddress?.emailAddress || clerkUser?.emailAddresses?.[0]?.emailAddress
 
-  const redirectForRole = (_targetRole: string) => {
-    router.push('/auth/post-login')
+  const completeInlineSignIn = async (): Promise<boolean> => {
+    setLoadingText('Opening workspace...')
+    const syncRes = await resolvePostLoginDestination((token, user) => {
+      setLocalSession(token, user as any)
+    })
+    if (!syncRes.ok) {
+      setError(syncRes.error)
+      return false
+    }
+    router.replace(syncRes.destination)
+    return true
+  }
+
+  const handleContinueExisting = async () => {
+    setError('')
+    setContinuingSession(true)
+    const syncRes = await resolvePostLoginDestination((token, user) => {
+      setLocalSession(token, user as any)
+    })
+    if (!syncRes.ok) {
+      setError(syncRes.error)
+      setContinuingSession(false)
+      return
+    }
+    router.replace(syncRes.destination)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -56,7 +81,9 @@ export function SignInForm() {
       return
     }
 
+    setLoadingText('Signing in...')
     setLoading(true)
+    let navigated = false
     try {
       if (role === 'ADMIN') {
         if (isSignedIn) {
@@ -74,6 +101,7 @@ export function SignInForm() {
           return
         }
         setLocalSession(data.token, data.user)
+        navigated = true
         window.location.assign('/admin')
         return
       }
@@ -96,7 +124,7 @@ export function SignInForm() {
       const status = result.status as string | null
       if (status === 'complete') {
         await setActive({ session: result.createdSessionId })
-        redirectForRole(role)
+        navigated = await completeInlineSignIn()
       } else if (status === 'needs_second_factor' || status === 'needs_client_trust') {
         const factors = (result.supportedSecondFactors || []) as Array<{
           strategy?: string
@@ -125,7 +153,7 @@ export function SignInForm() {
         clerkMsg || (err instanceof Error ? err.message : 'Invalid email or password.')
       )
     } finally {
-      setLoading(false)
+      if (!navigated) setLoading(false)
     }
   }
 
@@ -138,7 +166,9 @@ export function SignInForm() {
     }
     if (!isLoaded || !signIn) return
 
+    setLoadingText('Verifying...')
     setLoading(true)
+    let navigated = false
     try {
       const result = await signIn.attemptSecondFactor({
         strategy: secondFactorStrategy,
@@ -146,14 +176,14 @@ export function SignInForm() {
       })
       if (result.status === 'complete') {
         await setActive({ session: result.createdSessionId })
-        redirectForRole(role)
+        navigated = await completeInlineSignIn()
       } else {
         setError('Verification could not be completed.')
       }
     } catch (err) {
       setError(extractClerkError(err, 'Invalid verification code.'))
     } finally {
-      setLoading(false)
+      if (!navigated) setLoading(false)
     }
   }
 
@@ -193,7 +223,9 @@ export function SignInForm() {
     }
     if (!isLoaded || !signIn) return
 
+    setLoadingText('Updating password...')
     setLoading(true)
+    let navigated = false
     try {
       const result = await signIn.attemptFirstFactor({
         strategy: 'reset_password_email_code',
@@ -202,14 +234,14 @@ export function SignInForm() {
       })
       if (result.status === 'complete') {
         await setActive({ session: result.createdSessionId })
-        redirectForRole(role)
+        navigated = await completeInlineSignIn()
       } else {
         setError('Could not complete password reset.')
       }
     } catch (err) {
       setError(extractClerkError(err, 'Invalid code or password.'))
     } finally {
-      setLoading(false)
+      if (!navigated) setLoading(false)
     }
   }
 
@@ -245,13 +277,15 @@ export function SignInForm() {
                 <span className="text-slate-600 truncate">
                   Active: <strong className="text-[#0B1220]">{signedInEmail}</strong>
                 </span>
-                <Link
-                  href="/auth/post-login"
-                  className="shrink-0 inline-flex items-center gap-1 font-semibold text-[#0052CC] hover:underline"
+                <button
+                  type="button"
+                  disabled={continuingSession}
+                  onClick={handleContinueExisting}
+                  className="shrink-0 inline-flex items-center gap-1 font-semibold text-[#0052CC] hover:underline disabled:opacity-50 cursor-pointer"
                 >
-                  <span>Continue</span>
+                  <span>{continuingSession ? 'Opening...' : 'Continue'}</span>
                   <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                </Link>
+                </button>
               </div>
             )}
 
@@ -358,7 +392,7 @@ export function SignInForm() {
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    <span>Signing in...</span>
+                    <span>{loadingText}</span>
                   </>
                 ) : (
                   <span>Sign in</span>
@@ -561,7 +595,7 @@ export function SignInForm() {
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    <span>Verifying...</span>
+                    <span>{loadingText}</span>
                   </>
                 ) : (
                   <span>Verify &amp; sign in</span>

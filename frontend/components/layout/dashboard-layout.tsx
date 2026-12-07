@@ -55,15 +55,15 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
       case 'MENTOR':
         return {
           primary: [
-            { id: '/mentor', label: 'Dashboard', icon: <DockHomeIcon size={19} /> },
-            { id: '/mentor?page=students', label: 'Students', icon: <DockDualOrbsIcon size={19} /> },
-            { id: '/mentor?page=sessions', label: 'Sessions', icon: <DockDonutIcon size={19} /> },
+            { id: '/mentor/dashboard', label: 'Dashboard', icon: <DockHomeIcon size={19} /> },
+            { id: '/mentor/students', label: 'Students', icon: <DockDualOrbsIcon size={19} /> },
+            { id: '/mentor/sessions', label: 'Sessions', icon: <DockDonutIcon size={19} /> },
           ],
           secondary: [
-            { id: '/mentor?page=earnings', label: 'Earnings', icon: <DockTrophyIcon size={19} /> },
-            { id: '/mentor?page=resources', label: 'Resources', icon: <DockBentoIcon size={19} /> },
+            { id: '/mentor/earnings', label: 'Earnings', icon: <DockTrophyIcon size={19} /> },
+            { id: '/mentor/resources', label: 'Resources', icon: <DockBentoIcon size={19} /> },
             {
-              id: '/mentor?page=analytics',
+              id: '/mentor/performance',
               label: 'Performance',
               icon: <DockBarChartIcon size={19} />,
               inactiveAccent: 'text-[#F97316]',
@@ -92,10 +92,15 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
   }
 
   const { primary, secondary } = getDockGroups()
-  const profileHref = role === 'MENTOR' ? '/mentor?page=profile' : role === 'STUDENT' ? '/student/profile' : '/admin/profile'
-  const settingsHref = role === 'MENTOR' ? '/mentor?page=settings' : role === 'STUDENT' ? '/student/settings' : '/admin/settings'
-  const messagesHref = role === 'MENTOR' ? '/mentor?page=messages' : '/student/messages'
-  const normalizedPath = pathname === '/student/forum' ? '/student/community' : pathname
+  const profileHref = role === 'MENTOR' ? '/mentor/profile' : role === 'STUDENT' ? '/student/profile' : '/admin/profile'
+  const settingsHref = role === 'MENTOR' ? '/mentor/settings' : role === 'STUDENT' ? '/student/settings' : '/admin/settings'
+  const messagesHref = role === 'MENTOR' ? '/mentor/messages' : '/student/messages'
+  const normalizedPath =
+    pathname === '/student/forum'
+      ? '/student/community'
+      : pathname === '/mentor'
+        ? '/mentor/dashboard'
+        : pathname
 
   const initials = user?.name
     ? user.name
@@ -107,7 +112,9 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
     : 'LW'
 
   const isFullHeightWorkspace =
-    pathname === '/student/ai-assistant' || pathname === '/student/messages'
+    pathname === '/student/ai-assistant' ||
+    pathname === '/student/messages' ||
+    pathname === '/mentor/messages'
 
   return (
     <div className="min-h-screen bg-[#F1F2F4] dark:bg-[#0F1115] p-2 sm:p-4 pb-[5.25rem] md:pb-4 text-[#151515] dark:text-white">

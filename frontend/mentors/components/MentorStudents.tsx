@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/frontend/components/ui/card'
 import { Button } from '@/frontend/components/ui/button'
 import { Input } from '@/frontend/components/ui/input'
@@ -19,12 +20,20 @@ interface Student {
 }
 
 interface MentorStudentsProps {
-  onNavigate: (page: string) => void
+  onNavigate?: (page: string) => void
 }
 
 export function MentorStudents({ onNavigate }: MentorStudentsProps) {
   const { toast } = useToast()
-  const { token } = useAuth()
+  const { token, user } = useAuth()
+  const router = useRouter()
+  const navigateTo = (page: string) => {
+    if (onNavigate) {
+      onNavigate(page)
+    } else {
+      router.push(`/mentor/${page}`)
+    }
+  }
   const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -33,9 +42,8 @@ export function MentorStudents({ onNavigate }: MentorStudentsProps) {
     const fetchStudents = async () => {
       try {
         const response = await fetch('/api/mentor/students', {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          credentials: 'include',
         })
         if (response.ok) {
           const data = await response.json()
@@ -59,8 +67,8 @@ export function MentorStudents({ onNavigate }: MentorStudentsProps) {
       }
     }
 
-    fetchStudents()
-  }, [toast])
+    if (user) fetchStudents()
+  }, [toast, token, user])
 
   const filteredStudents = students.filter(student =>
     student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -184,7 +192,7 @@ export function MentorStudents({ onNavigate }: MentorStudentsProps) {
                         </span>
                       </td>
                       <td className="py-6 px-8 text-right">
-                        <div className="flex items-center justify-end gap-2 translate-x-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                        <div className="flex items-center justify-end gap-2 sm:translate-x-4 sm:opacity-0 sm:group-hover:opacity-100 sm:group-hover:translate-x-0 transition-all duration-300">
                           <Button
                             size="sm"
                             className="bg-[#335765] hover:bg-[#7F543D] text-white rounded-xl px-4 font-bold flex items-center gap-2 h-10 shadow-md"
@@ -194,12 +202,13 @@ export function MentorStudents({ onNavigate }: MentorStudentsProps) {
                                   method: 'POST',
                                   headers: {
                                     'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${token}`
+                                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
                                   },
+                                  credentials: 'include',
                                   body: JSON.stringify({ targetUserId: student.id })
                                 })
                                 localStorage.setItem('initialChatUserId', student.id)
-                                onNavigate('messages')
+                                navigateTo('messages')
                               } catch (error) {
                                 toast({ title: 'Error', description: 'Failed to start chat.', variant: 'destructive' })
                               }

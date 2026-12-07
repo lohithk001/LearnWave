@@ -62,6 +62,7 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
   const semesterNum = Number(user?.semester) || 5
   const role = portalRole || user?.role || 'STUDENT'
   const isAdmin = role === 'ADMIN' || role === 'COLLEGE_ADMIN' || role === 'SUPER_ADMIN'
+  const isMentor = role === 'MENTOR'
 
   const quickItems = useMemo<QuickJumpItem[]>(() => {
     if (isAdmin) {
@@ -146,6 +147,82 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
           tabId: 'profile',
           href: '/admin/profile',
           icon: <UserCircle size={14} className="text-[#2563EB]" />,
+        },
+      ]
+    }
+    if (isMentor) {
+      return [
+        {
+          id: 'dashboard',
+          label: 'Mentor Dashboard',
+          category: 'Workspace',
+          subtitle: 'Earnings, active mentees & session schedule',
+          href: '/mentor/dashboard',
+          icon: <Home size={14} className="text-[#2563EB]" />,
+        },
+        {
+          id: 'students',
+          label: 'Students',
+          category: 'Workspace',
+          subtitle: 'Assigned mentees & session history',
+          href: '/mentor/students',
+          icon: <Users size={14} className="text-[#2563EB]" />,
+        },
+        {
+          id: 'sessions',
+          label: 'Sessions',
+          category: 'Workspace',
+          subtitle: 'Upcoming 1:1 bookings & meeting links',
+          href: '/mentor/sessions',
+          icon: <Calendar size={14} className="text-[#2563EB]" />,
+        },
+        {
+          id: 'earnings',
+          label: 'Earnings',
+          category: 'Workspace',
+          subtitle: 'Payout ledger & completed session revenue',
+          href: '/mentor/earnings',
+          icon: <BarChart3 size={14} className="text-[#2563EB]" />,
+        },
+        {
+          id: 'resources',
+          label: 'Resources',
+          category: 'Workspace',
+          subtitle: 'Upload VTU syllabus notes & study materials',
+          href: '/mentor/resources',
+          icon: <BookOpen size={14} className="text-[#2563EB]" />,
+        },
+        {
+          id: 'performance',
+          label: 'Performance',
+          category: 'Workspace',
+          subtitle: 'Mentoring impact metrics & feedback ratings',
+          href: '/mentor/performance',
+          icon: <BarChart3 size={14} className="text-[#F97316]" />,
+        },
+        {
+          id: 'messages',
+          label: 'Messages',
+          category: 'Workspace',
+          subtitle: 'Direct student chats & replies',
+          href: '/mentor/messages',
+          icon: <MessageCircle size={14} className="text-[#2563EB]" />,
+        },
+        {
+          id: 'profile',
+          label: 'Mentor Profile',
+          category: 'Workspace',
+          subtitle: 'Expertise tags, hourly rate & bio',
+          href: '/mentor/profile',
+          icon: <UserCircle size={14} className="text-[#2563EB]" />,
+        },
+        {
+          id: 'settings',
+          label: 'Settings',
+          category: 'Workspace',
+          subtitle: 'Notification & availability preferences',
+          href: '/mentor/settings',
+          icon: <SettingsIcon size={14} className="text-[#2563EB]" />,
         },
       ]
     }
@@ -241,7 +318,7 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
     }))
 
     return [...baseRoutes, ...subjects]
-  }, [semesterNum, isAdmin])
+  }, [semesterNum, isAdmin, isMentor])
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -304,7 +381,7 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
     } else if (role === 'STUDENT') {
       router.push('/student/profile')
     } else {
-      router.push('/mentor?page=profile')
+      router.push('/mentor/profile')
     }
   }
 
@@ -317,7 +394,7 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
     } else if (role === 'STUDENT') {
       router.push('/student/settings')
     } else {
-      router.push('/mentor?page=settings')
+      router.push('/mentor/settings')
     }
   }
 
@@ -375,7 +452,9 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
             placeholder={
               isAdmin
                 ? 'Search admin tools, users...'
-                : 'Search subjects, mentors...'
+                : isMentor
+                  ? 'Search mentor tools, sessions...'
+                  : 'Search subjects, mentors...'
             }
             className="w-full min-w-0 bg-transparent text-[13px] font-medium text-[#151515] dark:text-white placeholder:text-[#858585] placeholder:font-normal outline-none"
           />
@@ -468,6 +547,17 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
               <ShieldCheck size={13} className="text-[#2563EB]" />
               <span>Admin Console</span>
             </button>
+          ) : isMentor ? (
+            <button
+              type="button"
+              onClick={() =>
+                onNavigateTab ? onNavigateTab('earnings') : router.push('/mentor/earnings')
+              }
+              className="hidden md:inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] border border-[#ECEDEF]/80 dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white transition-colors cursor-pointer"
+            >
+              <ShieldCheck size={13} className="text-[#2563EB]" />
+              <span>Mentor Workspace</span>
+            </button>
           ) : (
             <button
               type="button"
@@ -528,7 +618,7 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
                       {user.name}
                     </p>
                     <p className="text-[11px] text-[#858585] truncate">
-                      {isAdmin
+                      {isAdmin || isMentor
                         ? user.email
                         : `${user.branch || 'VTU'} · Sem ${semesterNum}`}
                     </p>
@@ -543,7 +633,7 @@ export function WorkspaceTopBar({ onNavigateTab, showBell = true, portalRole }: 
                       <UserCircle size={14} className="text-[#858585]" />
                       <span>My Profile</span>
                     </button>
-                    {!isAdmin && (
+                    {!isAdmin && !isMentor && (
                       <button
                         type="button"
                         onClick={handleRewardNav}
