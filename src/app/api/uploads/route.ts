@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Read file from disk
-    const filePath = join(process.cwd(), resource.fileUrl)
+    const filePath = join(/*turbopackIgnore: true*/ process.cwd(), resource.fileUrl)
     logger.debug(`🔍 Full file path: ${filePath}`)
 
     if (!existsSync(filePath)) {

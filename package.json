@@ -6,6 +6,7 @@
     "dev": "nodemon --exec \"npx --node-options='--max-old-space-size=4096' tsx backend/server.ts\" --watch backend/server.ts",
     "dev:log": "nodemon --exec \"npx --node-options='--max-old-space-size=4096' tsx backend/server.ts\" --watch backend/server.ts 2>&1 | tee dev.log",
     "build": "next build",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:metrics": "vitest run tests/metrics",
     "test:coverage": "vitest run --coverage",

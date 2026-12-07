@@ -5,6 +5,14 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
@@ -12,27 +20,33 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
 
       - name: Generate Prisma Client
-        run: npx prisma generate
+        run: npx prisma generate --schema=backend/prisma/schema.prisma
         env:
           DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/postgres"
+
+      - name: Generate Next.js Types
+        run: npx next typegen
 
       - name: TypeScript Compile Check
         run: npx tsc --noEmit
 
+      - name: Lint Check
+        run: npm run lint
+
       - name: Run Tests
-        run: npx vitest run
+        run: npx vitest run --no-file-parallelism
         env:
           JWT_SECRET: "test-secret-key-at-least-thirty-two-chars-long"
 
@@ -42,3 +56,6 @@ jobs:
           DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/postgres"
           JWT_SECRET: "test-secret-key-at-least-thirty-two-chars-long"
           GEMINI_API_KEY: "mock-key"
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ""
+          CLERK_SECRET_KEY: ""
+          NEXT_TELEMETRY_DISABLED: "1"
