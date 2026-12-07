@@ -17,7 +17,11 @@ import {
   Trash2,
   MessageSquare,
   AlertCircle,
+  PanelLeft,
+  ChevronDown,
+  X,
 } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { getSubjectsForSemester } from '@/frontend/lib/vtu-scheme-2025'
 import { MarkdownRenderer } from './MarkdownRenderer'
 import { ChatMessage, ChatSession, RagSource, TutorFeature, postAIJson } from './types'
@@ -94,6 +98,7 @@ export function ChatTutorPanel({
   const [listening, setListening] = useState(false)
   const [speechSupported, setSpeechSupported] = useState(false)
   const [ttsSupported, setTtsSupported] = useState(false)
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -364,159 +369,251 @@ export function ChatTutorPanel({
     return url.startsWith('/uploads/') ? `/api${url}` : url
   }
 
-  return (
-    <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-      {/* Thread History Rail (Desktop Left / Mobile Collapsible Strip) */}
-      <aside className="lg:col-span-3 flex flex-col min-h-0 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-3.5 gap-3">
-        <button
-          type="button"
-          onClick={handleNewChat}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] dark:hover:bg-[#2563EB] dark:hover:text-white text-white text-xs font-semibold transition-colors cursor-pointer"
-        >
-          <Plus size={14} />
-          <span>New Study Chat</span>
-        </button>
+  const renderSidebarControls = (isMobile = false) => (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          handleNewChat()
+          if (isMobile) setMobileDrawerOpen(false)
+        }}
+        className="w-full flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] dark:hover:bg-[#2563EB] dark:hover:text-white text-white text-xs font-semibold transition-colors cursor-pointer"
+      >
+        <Plus size={14} />
+        <span>New Study Chat</span>
+      </button>
 
-        {/* Grounding Mode Card */}
-        <div className="rounded-xl bg-[#F5F5F6] dark:bg-[#1F2229] p-3 border border-[#ECEDEF] dark:border-white/10 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <BookOpen size={14} className={useRag ? 'text-[#2563EB]' : 'text-[#858585]'} />
-              <span className="text-xs font-semibold text-[#151515] dark:text-white">
-                Course PDFs (RAG)
-              </span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={useRag}
-              aria-label="Toggle Course PDFs RAG grounding"
-              onClick={() => setUseRag((prev) => !prev)}
-              className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
-                useRag ? 'bg-[#2563EB]' : 'bg-[#D1D5DB] dark:bg-white/20'
+      {/* Grounding Mode Card */}
+      <div className="rounded-xl bg-[#F5F5F6] dark:bg-[#1F2229] p-3 border border-[#ECEDEF] dark:border-white/10 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <BookOpen size={14} className={useRag ? 'text-[#2563EB]' : 'text-[#858585]'} />
+            <span className="text-xs font-semibold text-[#151515] dark:text-white">
+              Course PDFs (RAG)
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={useRag}
+            aria-label="Toggle Course PDFs RAG grounding"
+            onClick={() => setUseRag((prev) => !prev)}
+            className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+              useRag ? 'bg-[#2563EB]' : 'bg-[#D1D5DB] dark:bg-white/20'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
+                useRag ? 'translate-x-4.5 ml-0.5' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
+        </div>
+        <p className="text-[11px] leading-snug text-[#858585]">
+          {useRag
+            ? 'Answers search uploaded VTU PDFs and cite page numbers.'
+            : 'General Gemini academic tutor with syllabus context.'}
+        </p>
+
+        <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+          <select
+            aria-label="VTU Semester context"
+            value={ragSemester}
+            onChange={(e) => {
+              setRagSemester(Number(e.target.value))
+              setRagSubject('')
+            }}
+            className="h-8 px-2 rounded-lg bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-[11px] font-medium text-[#151515] dark:text-white outline-none focus:border-[#2563EB]"
+          >
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
+              <option key={s} value={s}>
+                Sem {s}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="VTU Subject context"
+            value={ragSubject}
+            onChange={(e) => setRagSubject(e.target.value)}
+            className="h-8 px-2 rounded-lg bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-[11px] font-medium text-[#151515] dark:text-white outline-none focus:border-[#2563EB] truncate"
+          >
+            <option value="">All Subjects</option>
+            {semesterSubjects.map((subj) => (
+              <option key={subj} value={subj}>
+                {subj}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Recent Threads List */}
+      <div className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto max-h-[240px] lg:max-h-none">
+        <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[#858585]">
+          Recent Threads
+        </p>
+        {sessions.map((session) => {
+          const isActive = session.id === activeSession?.id
+          return (
+            <div
+              key={session.id}
+              className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs transition-colors ${
+                isActive
+                  ? 'bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#2563EB] font-semibold'
+                  : 'text-[#151515]/80 dark:text-slate-300 hover:bg-[#F5F5F6] dark:hover:bg-[#1F2229]'
               }`}
             >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform mt-0.5 ${
-                  useRag ? 'translate-x-4.5 ml-0.5' : 'translate-x-0.5'
-                }`}
-              />
-            </button>
-          </div>
-          <p className="text-[11px] leading-snug text-[#858585]">
-            {useRag
-              ? 'Answers search uploaded VTU PDFs and cite page numbers.'
-              : 'General Gemini academic tutor with syllabus context.'}
-          </p>
-
-          <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-            <select
-              aria-label="VTU Semester context"
-              value={ragSemester}
-              onChange={(e) => {
-                setRagSemester(Number(e.target.value))
-                setRagSubject('')
-              }}
-              className="h-8 px-2 rounded-lg bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-[11px] font-medium text-[#151515] dark:text-white outline-none focus:border-[#2563EB]"
-            >
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
-                <option key={s} value={s}>
-                  Sem {s}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="VTU Subject context"
-              value={ragSubject}
-              onChange={(e) => setRagSubject(e.target.value)}
-              className="h-8 px-2 rounded-lg bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-[11px] font-medium text-[#151515] dark:text-white outline-none focus:border-[#2563EB] truncate"
-            >
-              <option value="">All Subjects</option>
-              {semesterSubjects.map((subj) => (
-                <option key={subj} value={subj}>
-                  {subj}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Recent Threads List */}
-        <div className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto max-h-[260px] lg:max-h-none">
-          <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[#858585]">
-            Recent Threads
-          </p>
-          {sessions.map((session) => {
-            const isActive = session.id === activeSession?.id
-            return (
-              <div
-                key={session.id}
-                className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs transition-colors ${
-                  isActive
-                    ? 'bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#2563EB] font-semibold'
-                    : 'text-[#151515]/80 dark:text-slate-300 hover:bg-[#F5F5F6] dark:hover:bg-[#1F2229]'
-                }`}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSessionId(session.id)
+                  setError('')
+                  if (isMobile) setMobileDrawerOpen(false)
+                }}
+                className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
               >
+                <MessageSquare size={13} className="shrink-0 opacity-75" />
+                <span className="truncate">{session.title}</span>
+              </button>
+              {sessions.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveSessionId(session.id)
-                    setError('')
-                  }}
-                  className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                  aria-label="Delete thread"
+                  onClick={() => handleDeleteSession(session.id)}
+                  className="lg:opacity-0 lg:group-hover:opacity-100 text-[#858585] hover:text-red-500 transition-opacity cursor-pointer p-1"
                 >
-                  <MessageSquare size={13} className="shrink-0 opacity-75" />
-                  <span className="truncate">{session.title}</span>
+                  <Trash2 size={12} />
                 </button>
-                {sessions.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label="Delete thread"
-                    onClick={() => handleDeleteSession(session.id)}
-                    className="opacity-0 group-hover:opacity-100 text-[#858585] hover:text-red-500 transition-opacity cursor-pointer"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                )}
-              </div>
-            )
-          })}
-        </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+
+  return (
+    <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      {/* Desktop Thread History & RAG Rail */}
+      <aside className="hidden lg:flex lg:col-span-3 flex-col min-h-0 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-3.5 gap-3">
+        {renderSidebarControls(false)}
       </aside>
+
+      {/* Mobile Bottom Sheet for Threads & RAG Context */}
+      <AnimatePresence>
+        {mobileDrawerOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex items-end justify-center p-0">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileDrawerOpen(false)}
+              className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Study threads and PDF context"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 18 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+              className="relative z-10 w-full max-w-lg rounded-t-3xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 shadow-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-3 max-h-[82dvh]"
+            >
+              <div className="flex items-center justify-between pb-1">
+                <span className="text-xs font-bold text-[#151515] dark:text-white">
+                  Threads &amp; VTU PDF Context
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  aria-label="Close chat panel"
+                  className="p-1.5 rounded-lg text-[#858585] hover:text-[#151515] dark:hover:text-white cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              {renderSidebarControls(true)}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Main Conversation Stage */}
       <section className="lg:col-span-9 flex flex-col min-h-0 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl overflow-hidden">
-        {useRag && (
-          <div className="px-4 py-2 border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#2563EB] text-[11px] font-semibold">
+        {/* Compact Single-Line Mobile Toolbar (frees full chat viewport below) */}
+        <div className="lg:hidden px-3 py-2 border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] flex items-center justify-between gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            className="inline-flex items-center gap-1.5 min-w-0 h-8 px-2.5 rounded-xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 text-xs font-semibold text-[#151515] dark:text-white cursor-pointer"
+          >
+            <PanelLeft size={13} className="text-[#2563EB] shrink-0" />
+            <span className="truncate max-w-[120px]">
+              {activeSession?.title || 'Study chat'}
+            </span>
+            <ChevronDown size={12} className="text-[#858585] shrink-0" />
+          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setUseRag((prev) => !prev)}
+              aria-pressed={useRag}
+              className={`h-8 px-2.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                useRag
+                  ? 'bg-[#EFF6FF] dark:bg-[#2563EB]/20 border-[#2563EB]/40 text-[#2563EB]'
+                  : 'bg-white dark:bg-[#16181D] border-[#ECEDEF] dark:border-white/10 text-[#71717A]'
+              }`}
+            >
               <BookOpen size={12} />
-              Searching VTU PDFs · Sem {ragSemester}
-              {ragSubject ? ` · ${ragSubject}` : ''}
+              <span>PDF RAG</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNewChat}
+              aria-label="New Study Chat"
+              className="h-8 px-2.5 rounded-xl bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Plus size={12} />
+              <span>New</span>
+            </button>
+          </div>
+        </div>
+
+        {useRag && (
+          <div className="px-3 sm:px-4 py-1.5 sm:py-2 border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#2563EB] text-[11px] font-semibold truncate max-w-full">
+              <BookOpen size={12} className="shrink-0" />
+              <span className="truncate">
+                Searching VTU PDFs · Sem {ragSemester}
+                {ragSubject ? ` · ${ragSubject}` : ''}
+              </span>
             </span>
           </div>
         )}
 
         {/* Scrollable Transcript or Welcome State */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 space-y-3.5 sm:space-y-4">
           {messages.length === 0 ? (
-            <div className="min-h-full flex flex-col justify-center max-w-2xl mx-auto py-3 space-y-5">
-              <div className="space-y-1.5 text-center">
-                <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center mx-auto">
-                  <Sparkles size={18} />
+            <div className="min-h-full flex flex-col justify-center max-w-2xl mx-auto py-1 sm:py-3 space-y-3.5 sm:space-y-5">
+              <div className="space-y-1 text-center">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center mx-auto">
+                  <Sparkles size={17} />
                 </div>
-                <h2 className="text-lg sm:text-xl font-bold text-[#151515] dark:text-white tracking-tight">
+                <h2 className="text-base sm:text-xl font-bold text-[#151515] dark:text-white tracking-tight">
                   What are we mastering today?
                 </h2>
-                <p className="text-xs text-[#858585] max-w-md mx-auto">
-                  Ask doubts, trace lab algorithms, structure 10-mark answers, or toggle{' '}
+                <p className="text-[11px] sm:text-xs text-[#858585] max-w-md mx-auto">
+                  Ask doubts, debug lab code, or toggle{' '}
                   <strong className="font-semibold text-[#151515] dark:text-white">
-                    Course PDFs (RAG)
+                    PDF RAG
                   </strong>{' '}
-                  to query uploaded VTU study materials with page citations.
+                  to query uploaded VTU study materials.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
                 {STARTER_PROMPTS.map((starter) => (
                   <button
                     key={starter.title}
@@ -526,7 +623,7 @@ export function ChatTutorPanel({
                       setUseRag(false)
                       sendPrompt(starter.prompt, starter.feature)
                     }}
-                    className="group text-left p-3.5 rounded-2xl bg-[#F8F9FA] hover:bg-[#F5F5F6] dark:bg-[#1F2229]/70 dark:hover:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 hover:border-[#2563EB]/40 transition-all cursor-pointer"
+                    className="group text-left p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-[#F8F9FA] hover:bg-[#F5F5F6] dark:bg-[#1F2229]/70 dark:hover:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 hover:border-[#2563EB]/40 transition-all cursor-pointer"
                   >
                     <span className="inline-block text-[10px] font-semibold uppercase tracking-wider text-[#2563EB] mb-0.5">
                       {starter.tag}
@@ -534,7 +631,7 @@ export function ChatTutorPanel({
                     <div className="text-xs font-bold text-[#151515] dark:text-white group-hover:text-[#2563EB] transition-colors">
                       {starter.title}
                     </div>
-                    <p className="text-[11px] text-[#858585] mt-1 line-clamp-2">
+                    <p className="text-[11px] text-[#858585] mt-0.5 sm:mt-1 line-clamp-2">
                       {starter.prompt}
                     </p>
                   </button>
@@ -542,7 +639,7 @@ export function ChatTutorPanel({
               </div>
             </div>
           ) : (
-            <div className="max-w-3xl mx-auto space-y-5">
+            <div className="max-w-3xl mx-auto space-y-4 sm:space-y-5">
               {messages.map((msg, idx) => {
                 const isUser = msg.role === 'user'
                 const isLastAssistant = !isUser && idx === messages.length - 1
@@ -550,7 +647,7 @@ export function ChatTutorPanel({
                 if (isUser) {
                   return (
                     <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-[#151515] dark:bg-[#2563EB] text-white px-4 py-3 text-sm leading-relaxed">
+                      <div className="max-w-[88%] sm:max-w-[82%] rounded-2xl rounded-tr-sm bg-[#151515] dark:bg-[#2563EB] text-white px-3.5 sm:px-4 py-2.5 sm:py-3 text-[13px] sm:text-sm leading-relaxed">
                         <p className="whitespace-pre-wrap">{msg.content}</p>
                       </div>
                     </div>
@@ -558,12 +655,12 @@ export function ChatTutorPanel({
                 }
 
                 return (
-                  <div key={msg.id} className="flex items-start gap-3">
-                    <div className="w-7 h-7 rounded-xl bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
-                      <Sparkles size={14} />
+                  <div key={msg.id} className="flex items-start gap-2 sm:gap-3">
+                    <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-[#EFF6FF] dark:bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
+                      <Sparkles size={13} />
                     </div>
-                    <div className="flex-1 min-w-0 space-y-2.5">
-                      <div className="rounded-2xl rounded-tl-sm bg-[#FAFAFB] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 px-4 py-3.5">
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="rounded-2xl rounded-tl-sm bg-[#FAFAFB] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 px-3 sm:px-4 py-2.5 sm:py-3.5">
                         <MarkdownRenderer content={msg.content} />
 
                         {msg.sources && msg.sources.length > 0 && (
@@ -685,13 +782,13 @@ export function ChatTutorPanel({
         )}
 
         {/* Composer */}
-        <div className="p-3 sm:p-4 border-t border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419]">
+        <div className="p-2.5 sm:p-4 border-t border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault()
               sendPrompt(input)
             }}
-            className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 focus-within:border-[#2563EB] transition-colors p-2.5 flex items-end gap-2"
+            className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 focus-within:border-[#2563EB] transition-colors p-2 sm:p-2.5 flex items-end gap-1.5 sm:gap-2"
           >
             <textarea
               ref={textareaRef}
@@ -706,11 +803,11 @@ export function ChatTutorPanel({
               }}
               placeholder={
                 useRag
-                  ? 'Ask a question across your VTU course PDFs...'
-                  : 'Ask a VTU doubt, request a derivation, or paste code to debug...'
+                  ? 'Ask across VTU course PDFs...'
+                  : 'Ask a VTU doubt or debug code...'
               }
               disabled={loading}
-              className="flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-[#151515] dark:text-white placeholder-[#858585] outline-none max-h-36 leading-relaxed"
+              className="flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-[#151515] dark:text-white placeholder-[#858585] outline-none max-h-32 leading-relaxed"
             />
 
             {speechSupported && (
@@ -737,7 +834,7 @@ export function ChatTutorPanel({
               <Send size={15} />
             </button>
           </form>
-          <p className="text-[11px] text-center text-[#858585] mt-2">
+          <p className="hidden sm:block text-[11px] text-center text-[#858585] mt-2">
             Press <kbd className="font-mono">Enter</kbd> to send · <kbd className="font-mono">Shift+Enter</kbd> for a new line · Verify formulas against your VTU syllabus
           </p>
         </div>

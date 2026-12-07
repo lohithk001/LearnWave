@@ -93,7 +93,7 @@ export function NotesAndExplainerPanel({
       {/* Input Card */}
       <form
         onSubmit={handleGenerate}
-        className="lg:col-span-5 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-5 space-y-4"
+        className="lg:col-span-5 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
       >
         <div className="flex items-center gap-1 p-1 rounded-full bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10">
           <button
@@ -203,7 +203,7 @@ export function NotesAndExplainerPanel({
               : 'Enter the concept, theorem, derivation, or numerical problem'}
           </label>
           <textarea
-            rows={7}
+            rows={5}
             value={sourceText}
             onChange={(e) => setSourceText(e.target.value)}
             placeholder={
@@ -239,7 +239,7 @@ export function NotesAndExplainerPanel({
       </form>
 
       {/* Result Card */}
-      <div className="lg:col-span-7 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-5 min-h-[420px] flex flex-col">
+      <div className="lg:col-span-7 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-4 sm:p-5 min-h-[220px] sm:min-h-[420px] flex flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ECEDEF] dark:border-white/10">
           <div>
             <h3 className="text-sm font-bold text-[#151515] dark:text-white">
@@ -367,7 +367,7 @@ export function QuizPracticePanel({ token, defaultSemester = 5 }: BaseToolProps)
       {/* Setup Panel */}
       <form
         onSubmit={startQuiz}
-        className="lg:col-span-4 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-5 space-y-4"
+        className="lg:col-span-4 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
       >
         <div>
           <h3 className="text-sm font-bold text-[#151515] dark:text-white flex items-center gap-2">
@@ -468,7 +468,7 @@ export function QuizPracticePanel({ token, defaultSemester = 5 }: BaseToolProps)
       </form>
 
       {/* Runner / Review Panel */}
-      <div className="lg:col-span-8 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-5 min-h-[420px] flex flex-col">
+      <div className="lg:col-span-8 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-4 sm:p-5 min-h-[220px] sm:min-h-[420px] flex flex-col">
         {questions.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
             <div className="w-11 h-11 rounded-2xl bg-[#F5F5F6] dark:bg-[#1F2229] text-[#858585] flex items-center justify-center mb-3">
@@ -688,7 +688,7 @@ export function AssignmentCoachPanel({ token, defaultSemester = 5 }: BaseToolPro
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
       <form
         onSubmit={handleGenerate}
-        className="lg:col-span-5 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-5 space-y-4"
+        className="lg:col-span-5 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-4 sm:p-5 space-y-3.5 sm:space-y-4"
       >
         <div>
           <h3 className="text-sm font-bold text-[#151515] dark:text-white flex items-center gap-2">
@@ -766,8 +766,8 @@ export function AssignmentCoachPanel({ token, defaultSemester = 5 }: BaseToolPro
         </button>
       </form>
 
-      <div className="lg:col-span-7 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-5 min-h-[420px] flex flex-col">
-        <div className="flex items-center justify-between pb-3 border-b border-[#ECEDEF] dark:border-white/10">
+      <div className="lg:col-span-7 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl p-4 sm:p-5 min-h-[220px] sm:min-h-[420px] flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ECEDEF] dark:border-white/10">
           <div>
             <h3 className="text-sm font-bold text-[#151515] dark:text-white">
               Outline & Evaluation Checklist

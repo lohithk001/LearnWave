@@ -1,289 +1,406 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/frontend/components/ui/card'
-import { Input } from '@/frontend/components/ui/input'
-import { Button } from '@/frontend/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/frontend/components/ui/avatar'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { Send, Search, MessageCircle, ArrowLeft, AlertCircle, Users } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/frontend/contexts/AuthContext'
-import { useToast } from '@/frontend/hooks/use-toast'
+import { MentorAvatar } from '@/frontend/students/components/mentors/MentorAvatar'
 
 interface Message {
   id: string
   sender: {
     id: string
     name: string
-    avatar?: string
+    avatar?: string | null
+    equippedFrame?: string | null
   }
   content: string
   timestamp: string
 }
 
-interface Chat {
+interface ChatRoomItem {
   id: string
   user: {
     id: string
     name: string
-    avatar?: string
+    avatar?: string | null
+    equippedFrame?: string | null
   }
-  lastMessage?: string
-  unread: number
+  lastMessage?: string | null
 }
 
 export function MentorMessages() {
-  const { user } = useAuth()
-  const { toast } = useToast()
+  const { user, token } = useAuth()
+  const router = useRouter()
   const [loading, setLoading] = useState(true)
-  const [chats, setChats] = useState<Chat[]>([])
+  const [chats, setChats] = useState<ChatRoomItem[]>([])
   const [messages, setMessages] = useState<Message[]>([])
   const [selectedChat, setSelectedChat] = useState<string | null>(null)
+  const [mobileView, setMobileView] = useState<'list' | 'thread'>('list')
+  const [searchQuery, setSearchQuery] = useState('')
   const [newMessage, setNewMessage] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
-
-  const scrollToBottom = () => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollIntoView({ behavior: 'smooth' })
-    }
-  }
 
   useEffect(() => {
     if (messages.length > 0) {
-      scrollToBottom()
+      scrollRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [messages])
-
-  const fetchRooms = async () => {
-    try {
-      const token = localStorage.getItem('token')
-      const response = await fetch('/api/messages/rooms', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      })
-      if (response.ok) {
-        const data = await response.json()
-        const transformedRooms = data.rooms.map((room: any) => ({
-          id: room.id,
-          user: room.users[0] || { id: 'unknown', name: 'Unknown User' },
-          lastMessage: room.lastMessage,
-          unread: 0
-        }))
-        setChats(transformedRooms)
-
-        // Handle initial selection from roster redirection
-        const initialUserId = localStorage.getItem('initialChatUserId')
-        if (initialUserId) {
-          const target = transformedRooms.find((r: any) => r.user.id === initialUserId)
-          if (target) {
-            setSelectedChat(target.id)
-          }
-          localStorage.removeItem('initialChatUserId')
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching chat rooms:', error)
-      toast({
-        title: "Error",
-        description: "Failed to load chats",
-        variant: "destructive"
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
+  }, [messages.length])
 
   useEffect(() => {
-    fetchRooms()
-  }, [])
-
-  // Sync: Polling for new messages
-  useEffect(() => {
-    const fetchMessages = async () => {
-      if (!selectedChat) return
+    let cancelled = false
+    const fetchRooms = async () => {
       try {
-        const token = localStorage.getItem('token')
-        const response = await fetch(`/api/messages/rooms/${selectedChat}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
+        const headers: Record<string, string> = {}
+        if (token) headers.Authorization = `Bearer ${token}`
+
+        const response = await fetch('/api/messages/rooms', {
+          headers,
+          credentials: 'include',
         })
-        if (response.ok) {
+        if (!cancelled && response.ok) {
           const data = await response.json()
-          setMessages(data.messages)
+          const transformedRooms: ChatRoomItem[] = (data.rooms || []).map((room: any) => ({
+            id: room.id,
+            user: room.users?.[0] || { id: 'unknown', name: 'Student' },
+            lastMessage: room.lastMessage,
+          }))
+          setChats(transformedRooms)
+
+          const initialUserId = localStorage.getItem('initialChatUserId')
+          if (initialUserId) {
+            const target = transformedRooms.find((r) => r.user.id === initialUserId)
+            if (target) {
+              setSelectedChat(target.id)
+              setMobileView('thread')
+            } else if (transformedRooms.length > 0) {
+              setSelectedChat(transformedRooms[0].id)
+            }
+            localStorage.removeItem('initialChatUserId')
+          } else if (transformedRooms.length > 0) {
+            setSelectedChat((prev) => prev || transformedRooms[0].id)
+          }
         }
-      } catch (error) {
-        console.error('Error fetching messages:', error)
+      } catch (err) {
+        console.error('Error fetching chat rooms:', err)
+      } finally {
+        if (!cancelled) setLoading(false)
       }
     }
+
+    fetchRooms()
+    return () => {
+      cancelled = true
+    }
+  }, [token])
+
+  useEffect(() => {
+    if (!selectedChat) return
+    let cancelled = false
+
+    const fetchMessages = async () => {
+      try {
+        const headers: Record<string, string> = {}
+        if (token) headers.Authorization = `Bearer ${token}`
+        const response = await fetch(`/api/messages/rooms/${selectedChat}`, {
+          headers,
+          credentials: 'include',
+        })
+        if (!cancelled && response.ok) {
+          const data = await response.json()
+          setMessages(Array.isArray(data.messages) ? data.messages : [])
+        }
+      } catch (err) {
+        console.error('Error fetching messages:', err)
+      }
+    }
+
     fetchMessages()
     const interval = setInterval(fetchMessages, 5000)
-    return () => clearInterval(interval)
-  }, [selectedChat])
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+    }
+  }, [selectedChat, token])
 
-  const handleSendMessage = async () => {
-    if (!newMessage.trim() || !selectedChat) return
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const content = newMessage.trim()
+    if (!content || !selectedChat || sending) return
 
+    setSending(true)
+    setError('')
     try {
-      const token = localStorage.getItem('token')
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (token) headers.Authorization = `Bearer ${token}`
+
       const response = await fetch('/api/messages/send', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers,
+        credentials: 'include',
         body: JSON.stringify({
           roomId: selectedChat,
-          content: newMessage
-        })
+          content,
+        }),
       })
 
-      if (response.ok) {
-        const data = await response.json()
-        setMessages(prev => [...prev, data.message])
-        setNewMessage('')
-
-        // Update the chat list last message
-        setChats(prev => prev.map(chat =>
-          chat.id === selectedChat
-            ? { ...chat, lastMessage: newMessage }
-            : chat
-        ))
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data?.message) {
+        throw new Error(data?.error || 'Failed to send message.')
       }
-    } catch (error) {
-      console.error('Error sending message:', error)
-      toast({
-        title: "Error",
-        description: "Failed to send message",
-        variant: "destructive"
-      })
+
+      setMessages((prev) => [...prev, data.message])
+      setNewMessage('')
+      setChats((prev) =>
+        prev.map((chat) =>
+          chat.id === selectedChat ? { ...chat, lastMessage: content } : chat
+        )
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send message.')
+    } finally {
+      setSending(false)
     }
   }
 
+  const filteredChats = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return chats
+    return chats.filter((c) => c.user.name.toLowerCase().includes(q))
+  }, [chats, searchQuery])
+
+  const activeChat = chats.find((c) => c.id === selectedChat)
+
   return (
-    <div className="h-[calc(100vh-140px)] flex flex-col overflow-hidden max-w-7xl mx-auto">
-      <div className="flex-1 grid grid-cols-12 gap-6 min-h-0">
-        {/* Chat List */}
-        <Card className="col-span-12 md:col-span-4 lg:col-span-3 flex flex-col bg-white border-[#B6D9E0] overflow-hidden rounded-[24px]">
-          <CardHeader className="py-4 px-4 border-b border-[#B6D9E0] bg-[#DBE2DC]/30">
-            <CardTitle className="text-lg text-[#335765] font-bold">Recent Chats</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0 flex-1 overflow-hidden">
-            <div className="h-full overflow-y-auto custom-scrollbar">
-              <div className="divide-y divide-[#B6D9E0]/50">
-                {chats.map((chat) => (
-                  <div
-                    key={chat.id}
-                    className={`flex items-center space-x-3 p-4 cursor-pointer transition-colors ${selectedChat === chat.id ? 'bg-[#DBE2DC]' : 'hover:bg-[#DBE2DC]/30'
-                      }`}
-                    onClick={() => setSelectedChat(chat.id)}
-                  >
-                    <Avatar className="h-10 w-10 border border-[#B6D9E0]">
-                      <AvatarImage src={chat.user.avatar} />
-                      <AvatarFallback className="bg-[#B6D9E0] text-[#335765] font-bold">{chat.user.name[0]}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-baseline">
-                        <p className="font-bold text-[#335765] truncate">{chat.user.name}</p>
-                        {chat.unread > 0 && (
-                          <span className="bg-[#335765] text-white px-1.5 py-0.5 rounded-full text-[10px] font-bold">
-                            {chat.unread}
-                          </span>
-                        )}
-                      </div>
-                      {chat.lastMessage && (
-                        <p className="text-xs text-[#74A8A4] truncate mt-0.5">{chat.lastMessage}</p>
-                      )}
-                    </div>
-                  </div>
+    <div className="flex-1 min-h-0 flex flex-col gap-3 sm:gap-4">
+      <div className="flex items-center justify-between gap-3 pb-0.5 shrink-0">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-[26px] font-bold tracking-[-0.025em] text-[#151515] dark:text-white leading-tight">
+            Messages
+          </h1>
+          <p className="hidden sm:block text-xs sm:text-sm text-[#858585] leading-snug mt-0.5">
+            Direct 1:1 conversations with your students
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => router.push('/mentor/students')}
+          className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 sm:px-3.5 rounded-full bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] text-xs font-semibold text-[#151515] dark:text-white border border-[#ECEDEF] dark:border-white/10 transition-colors cursor-pointer shrink-0"
+        >
+          <Users size={13} className="text-[#2563EB]" />
+          <span className="sm:hidden">Students</span>
+          <span className="hidden sm:inline">My Students</span>
+        </button>
+      </div>
+
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+        {/* Conversations Rail */}
+        <aside
+          className={`${
+            mobileView === 'list' ? 'flex' : 'hidden lg:flex'
+          } lg:col-span-4 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl flex-col min-h-0 overflow-hidden`}
+        >
+          <div className="p-3.5 border-b border-[#ECEDEF] dark:border-white/10">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#858585]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search students..."
+                className="w-full h-9 pl-9 pr-3 rounded-xl bg-[#F5F5F6] dark:bg-[#1F2229] text-xs text-[#151515] dark:text-white placeholder-[#858585] outline-none focus:ring-1 focus:ring-[#2563EB]"
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-2 space-y-1">
+            {loading ? (
+              <div className="space-y-2 p-2 animate-pulse">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="h-14 rounded-xl bg-[#F5F5F6] dark:bg-[#1F2229]" />
                 ))}
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Message Area */}
-        <Card className="col-span-12 md:col-span-8 lg:col-span-9 flex flex-col bg-white border-[#B6D9E0] overflow-hidden rounded-[24px]">
-          {selectedChat ? (
-            <>
-              {/* Chat Header */}
-              <div className="p-4 border-b border-[#B6D9E0] flex items-center space-x-3 bg-white">
-                <Avatar className="h-10 w-10 border border-[#B6D9E0]">
-                  <AvatarImage src={chats.find(c => c.id === selectedChat)?.user.avatar} />
-                  <AvatarFallback className="bg-[#B6D9E0] text-[#335765] font-bold">
-                    {chats.find(c => c.id === selectedChat)?.user.name[0]}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <h2 className="font-bold text-[#335765]">
-                    {chats.find(c => c.id === selectedChat)?.user.name}
-                  </h2>
-                  <p className="text-xs text-green-600 font-medium">Online</p>
-                </div>
+            ) : filteredChats.length === 0 ? (
+              <div className="text-center py-10 px-4 space-y-2">
+                <p className="text-xs font-semibold text-[#151515] dark:text-white">
+                  No conversations yet
+                </p>
+                <p className="text-[11px] text-[#858585]">
+                  Open My Students to message an enrolled mentee.
+                </p>
               </div>
-
-              {/* Messages Scroll Area */}
-              <div className="flex-1 overflow-y-auto p-6 bg-white custom-scrollbar">
-                <div className="space-y-6">
-                  {messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={`flex ${message.sender.id === user?.id ? 'justify-end' : 'justify-start'
+            ) : (
+              filteredChats.map((chat) => {
+                const selected = chat.id === selectedChat
+                return (
+                  <button
+                    key={chat.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedChat(chat.id)
+                      setMobileView('thread')
+                    }}
+                    className={`w-full p-2.5 rounded-xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-[#EFF6FF] dark:bg-[#2563EB]/15'
+                        : 'hover:bg-[#F5F5F6] dark:hover:bg-[#1F2229]'
+                    }`}
+                  >
+                    <MentorAvatar
+                      name={chat.user.name}
+                      avatar={chat.user.avatar}
+                      frameKey={chat.user.equippedFrame}
+                      sizeClass="w-10 h-10 rounded-xl"
+                      textClass="text-xs"
+                      compact
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p
+                        className={`text-xs font-bold truncate ${
+                          selected ? 'text-[#2563EB]' : 'text-[#151515] dark:text-white'
                         }`}
-                    >
-                      <div className={`flex flex-col ${message.sender.id === user?.id ? 'items-end' : 'items-start'} max-w-[75%]`}>
-                        <div
-                          className={`p-3 rounded-2xl shadow-sm ${message.sender.id === user?.id
-                            ? 'bg-[#335765] text-white rounded-tr-none'
-                            : 'bg-white border border-[#B6D9E0] text-[#335765] rounded-tl-none'
-                            }`}
-                        >
-                          <p className="text-sm leading-relaxed">{message.content}</p>
-                        </div>
-                        <span className="text-[10px] text-[#74A8A4] mt-1 px-1 font-bold">
-                          {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                      </div>
+                      >
+                        {chat.user.name}
+                      </p>
+                      <p className="text-[11px] text-[#858585] truncate mt-0.5">
+                        {chat.lastMessage || 'Start chatting...'}
+                      </p>
                     </div>
-                  ))}
-                  <div ref={scrollRef} />
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* Active Conversation Panel */}
+        <section
+          className={`${
+            mobileView === 'thread' ? 'flex' : 'hidden lg:flex'
+          } lg:col-span-8 bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 rounded-2xl flex-col min-h-0 overflow-hidden`}
+        >
+          {activeChat ? (
+            <>
+              <div className="px-3.5 sm:px-5 py-3 border-b border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] flex items-center gap-2.5 sm:gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileView('list')}
+                  aria-label="Back to conversations"
+                  className="lg:hidden p-1.5 -ml-1 rounded-lg text-[#52525B] hover:text-[#151515] dark:text-slate-300 hover:bg-[#ECEDEF]/60 dark:hover:bg-[#1F2229] cursor-pointer shrink-0"
+                >
+                  <ArrowLeft size={17} />
+                </button>
+                <MentorAvatar
+                  name={activeChat.user.name}
+                  avatar={activeChat.user.avatar}
+                  frameKey={activeChat.user.equippedFrame}
+                  sizeClass="w-9 h-9 rounded-xl"
+                  textClass="text-xs"
+                  compact
+                />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-[#151515] dark:text-white truncate">
+                    {activeChat.user.name}
+                  </h3>
+                  <p className="text-[11px] text-emerald-600 font-medium">Direct Student Chat</p>
                 </div>
               </div>
 
-              {/* Input Area */}
-              <div className="p-4 bg-white border-t border-[#B6D9E0]">
-                <div className="flex space-x-2">
-                  <Input
-                    placeholder="Type your message here..."
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 space-y-3">
+                {messages.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                    <MessageCircle size={28} className="text-[#858585]/40 mb-2" />
+                    <p className="text-xs font-semibold text-[#151515] dark:text-white">
+                      Say hello to {activeChat.user.name}
+                    </p>
+                  </div>
+                ) : (
+                  messages.map((msg) => {
+                    const mine = msg.sender.id === user?.id
+                    return (
+                      <motion.div
+                        key={msg.id}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.16, ease: 'easeOut' }}
+                        className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div
+                          className={`max-w-[86%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-[13px] sm:text-sm ${
+                            mine
+                              ? 'bg-[#151515] dark:bg-[#2563EB] text-white rounded-tr-sm'
+                              : 'bg-[#F5F5F6] dark:bg-[#1F2229] border border-[#ECEDEF] dark:border-white/10 text-[#151515] dark:text-white rounded-tl-sm'
+                          }`}
+                        >
+                          <p className="leading-relaxed whitespace-pre-wrap break-words">{msg.content}</p>
+                          <div
+                            className={`text-[10px] mt-1 ${
+                              mine ? 'text-white/70 text-right' : 'text-[#858585]'
+                            }`}
+                          >
+                            {new Date(msg.timestamp).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </div>
+                        </div>
+                      </motion.div>
+                    )
+                  })
+                )}
+                <div ref={scrollRef} />
+              </div>
+
+              {error && (
+                <div className="mx-3 sm:mx-4 mb-2 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2 shrink-0">
+                  <AlertCircle size={13} />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="p-2.5 sm:p-3.5 border-t border-[#ECEDEF] dark:border-white/10 bg-[#FAFAFB] dark:bg-[#121419] shrink-0">
+                <form
+                  onSubmit={handleSendMessage}
+                  className="flex items-center gap-2 rounded-2xl bg-white dark:bg-[#16181D] border border-[#ECEDEF] dark:border-white/10 focus-within:border-[#2563EB] px-3 py-1.5 transition-colors"
+                >
+                  <input
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSendMessage()
-                    }}
-                    className="bg-[#DBE2DC]/30 border-[#B6D9E0] focus:ring-[#335765] focus:border-[#335765] rounded-xl h-12 text-[#335765]"
+                    placeholder="Type your message..."
+                    disabled={sending}
+                    className="flex-1 bg-transparent py-1.5 text-sm text-[#151515] dark:text-white placeholder-[#858585] outline-none"
                   />
-                  <Button
-                    onClick={handleSendMessage}
-                    className="bg-[#335765] hover:bg-[#7F543D] text-white px-6 rounded-xl h-12 font-bold shadow-md"
+                  <button
+                    type="submit"
+                    disabled={!newMessage.trim() || sending}
+                    aria-label="Send message"
+                    className="w-8 h-8 rounded-xl bg-[#151515] hover:bg-[#2563EB] dark:bg-white dark:text-[#151515] text-white flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer shrink-0"
                   >
-                    Send
-                  </Button>
-                </div>
+                    <Send size={14} />
+                  </button>
+                </form>
               </div>
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-12 text-center bg-white">
-              <div className="w-20 h-20 bg-[#DBE2DC] rounded-full flex items-center justify-center mb-4">
-                <svg className="w-10 h-10 text-[#335765]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#F5F5F6] dark:bg-[#1F2229] text-[#858585] flex items-center justify-center">
+                <MessageCircle size={22} />
               </div>
-              <h3 className="text-xl font-bold text-[#335765] mb-2">No Conversation Selected</h3>
-              <p className="text-[#74A8A4] max-w-xs font-medium">
-                Select a student from the sidebar to view your conversation history or start a new chat.
-              </p>
+              <div>
+                <h3 className="text-sm font-bold text-[#151515] dark:text-white">
+                  Your Student Inbox
+                </h3>
+                <p className="text-xs text-[#858585] max-w-xs mt-1">
+                  Select a student conversation on the left or open My Students to start chatting.
+                </p>
+              </div>
             </div>
           )}
-        </Card>
+        </section>
       </div>
     </div>
   )

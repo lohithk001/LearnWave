@@ -6,7 +6,7 @@ import { MentorMessages } from '@/frontend/mentors/components/MentorMessages'
 
 export default function MentorMessagesPage() {
   return (
-    <MentorPageShell>
+    <MentorPageShell fullHeight>
       <MentorMessages />
     </MentorPageShell>
   )

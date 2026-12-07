@@ -28,10 +28,10 @@ export function WelcomeCard() {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    if (!token) return
-    const headers = { Authorization: `Bearer ${token}` }
+    if (!user) return
+    const headers = token ? { Authorization: `Bearer ${token}` } : undefined
 
-    fetch('/api/gamification/progress', { headers })
+    fetch('/api/gamification/progress', { headers, credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d) {
@@ -44,7 +44,7 @@ export function WelcomeCard() {
       })
       .catch(() => {})
 
-    fetch('/api/student/dashboard', { headers })
+    fetch('/api/student/dashboard', { headers, credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.stats) {
@@ -52,7 +52,7 @@ export function WelcomeCard() {
         }
       })
       .catch(() => {})
-  }, [token])
+  }, [token, user])
 
   if (!user) return null
 
@@ -98,10 +98,10 @@ export function WelcomeCard() {
 
       {/* Featured Two-Column Card */}
       <WorkspaceCard>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch">
           {/* Left Column: Identity, Metrics, Actions & Attributes */}
-          <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
-            <div className="space-y-6">
+          <div className="lg:col-span-7 flex flex-col justify-between space-y-5 sm:space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {/* Student Identity */}
               <div className="flex items-center gap-3">
                 <FramedAvatar
@@ -124,63 +124,62 @@ export function WelcomeCard() {
               </div>
 
               {/* Primary Metrics + Actions */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+              <div className="grid grid-cols-2 gap-4 sm:gap-6 items-start">
                 <div className="space-y-1">
-                  <div className="text-2xl font-bold tracking-tight text-[#151515] dark:text-white">
+                  <div className="text-xl sm:text-2xl font-bold tracking-tight text-[#151515] dark:text-white">
                     Level {currentLevel}
                   </div>
                   <div className="text-xs text-[#858585]">Academic standing</div>
-                  <div className="text-xs text-[#858585] pt-2">
+                  <div className="text-xs text-[#858585] pt-1 sm:pt-2 tabular-nums">
                     {currentXp} / {nextLevelXp} XP
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div>
-                    <div className="text-xl font-bold tracking-tight text-[#151515] dark:text-white truncate">
-                      {user.usn || `Sem ${semesterNum}`}
-                    </div>
-                    <div className="text-xs text-[#858585]">
-                      {user.usn ? `Semester ${semesterNum} ID` : 'Student Profile'}
-                    </div>
+                <div className="space-y-1 min-w-0">
+                  <div className="text-lg sm:text-xl font-bold tracking-tight text-[#151515] dark:text-white truncate">
+                    {user.usn || `Sem ${semesterNum}`}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => navigatePage('resource-hub')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      <ExternalLink size={13} aria-hidden="true" />
-                      <span>Open Library</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCopyUsn}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] text-[#151515] dark:text-white text-xs font-medium transition-colors cursor-pointer"
-                    >
-                      {copied ? (
-                        <>
-                          <Check size={13} aria-hidden="true" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={13} aria-hidden="true" />
-                          <span>{user.usn ? 'Copy USN' : 'Copy Email'}</span>
-                        </>
-                      )}
-                    </button>
+                  <div className="text-xs text-[#858585]">
+                    {user.usn ? `Semester ${semesterNum} ID` : 'Student Profile'}
                   </div>
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigatePage('resource-hub')}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <ExternalLink size={13} aria-hidden="true" />
+                  <span>Open Library</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyUsn}
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#F5F5F6] hover:bg-[#ECEDEF] dark:bg-[#1F2229] text-[#151515] dark:text-white text-xs font-medium transition-colors cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check size={13} aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={13} aria-hidden="true" />
+                      <span>{user.usn ? 'Copy USN' : 'Copy Email'}</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 
             {/* Attributes Grid */}
-            <div className="pt-5 border-t border-[#ECEDEF] dark:border-white/10 space-y-3">
+            <div className="pt-4 sm:pt-5 border-t border-[#ECEDEF] dark:border-white/10 space-y-3">
               <h2 className="text-xs font-semibold text-[#151515] dark:text-white">
                 Attributes
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
                 <AttributeTile
                   label="Branch"
                   value={user.branch ? user.branch.split(' ')[0] : 'CSE'}
@@ -218,8 +217,8 @@ export function WelcomeCard() {
           </div>
 
           {/* Right Column: Visual Academic Overview Panel */}
-          <div className="lg:col-span-5 bg-[#F1F2F4] dark:bg-[#1F2229] rounded-2xl p-6 flex flex-col justify-between gap-6">
-            <div className="flex items-center justify-between">
+          <div className="lg:col-span-5 bg-[#F1F2F4] dark:bg-[#1F2229] rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-6">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="text-xs font-semibold text-[#858585]">
                   Semester {semesterNum} Focus

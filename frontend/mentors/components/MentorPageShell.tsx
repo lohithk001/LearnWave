@@ -6,7 +6,13 @@ import { DashboardLayout } from '@/frontend/components/layout/dashboard-layout'
 import { AnnouncementBanner } from '@/frontend/students/components/AnnouncementBanner'
 import { useAuth } from '@/frontend/contexts/AuthContext'
 
-export function MentorPageShell({ children }: { children: React.ReactNode }) {
+export function MentorPageShell({
+  children,
+  fullHeight = false,
+}: {
+  children: React.ReactNode
+  fullHeight?: boolean
+}) {
   const { isAuthenticated, user, loading } = useAuth()
   const router = useRouter()
 
@@ -44,6 +50,16 @@ export function MentorPageShell({ children }: { children: React.ReactNode }) {
               Go to Sign in
             </button>
           </div>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
+  if (fullHeight) {
+    return (
+      <DashboardLayout userRole="MENTOR">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {children}
         </div>
       </DashboardLayout>
     )

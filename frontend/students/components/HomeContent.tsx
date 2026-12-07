@@ -74,7 +74,7 @@ export function HomeContent({ user: _user }: HomeContentProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
       {/* Secondary Card 1: Campus Announcements */}
       <WorkspaceCard className="flex flex-col justify-between gap-4">
         <div className="space-y-3">
